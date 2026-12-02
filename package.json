@@ -1,0 +1,11 @@
+{
+  "name": "treeroute",
+  "private": true,
+  "description": "CI tooling only — the app itself is plain static HTML/CSS/JS with no build step.",
+  "scripts": {
+    "test": "node scripts/run-evals.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.48.0"
+  }
+}
