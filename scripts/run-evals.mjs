@@ -4,7 +4,7 @@
 // gate the GitHub Pages deploy on the same evals the app ships with —
 // no separate test framework, just the page a human would open by hand.
 //
-// Retries once on failure: the evals hit live public services (Nominatim,
+// Retries once on failure: the evals hit live public services (Photon,
 // OSRM, OurAirports) that occasionally rate-limit a burst of requests —
 // a transient 429 shouldn't block a deploy the way a real regression
 // should. A genuine bug fails both the first run and the retry.

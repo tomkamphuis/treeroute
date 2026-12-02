@@ -227,28 +227,34 @@ async function resolveGroundDistance(origin, destination, straightLineKm) {
   return { km, carKm: km, ferryKm: 0, shuttleKm: 0, source: "estimated" };
 }
 
-// ---- Place search (OpenStreetMap Nominatim) --------------------------------
+// ---- Place search (Photon, by komoot) --------------------------------------
 // Replaces any built-in city list: locations are looked up live, anywhere in
 // the world, instead of being limited to a curated dataset.
-const NOMINATIM_BASE = "https://nominatim.openstreetmap.org/search";
+//
+// This was originally built on Nominatim, which is what OSRM/OurAirports'
+// sibling project publishes as its own search API — but Nominatim's usage
+// policy explicitly forbids exactly this: "Auto-complete search: ... you
+// must not implement such a service on the client side using the API"
+// (listed under "Unacceptable Use", which "will get you banned"). Photon is
+// also built on OpenStreetMap data, but is designed for this live-search
+// use case, so it's the compliant choice for an as-you-type suggestion box.
+const PHOTON_BASE = "https://photon.komoot.io/api/";
 const GEOCODE_TIMEOUT_MS = 6000;
 const GEOCODE_MIN_CHARS = 3;
 const GEOCODE_DEBOUNCE_MS = 400;
 
-function formatPlaceLabel(result) {
-  const addr = result.address || {};
-  const locality =
-    addr.city || addr.town || addr.village || addr.municipality || addr.county || result.name;
-  const country = addr.country;
-  if (locality && country) return `${locality}, ${country}`;
-  return result.display_name;
+function formatPlaceLabel(props) {
+  const locality = props.name || props.city || props.town || props.village;
+  const country = props.country;
+  if (locality && country && locality !== country) return `${locality}, ${country}`;
+  return [locality, country].filter(Boolean).join(", ") || "Unknown place";
 }
 
 // Returns a list of { label, lat, lon, countryCode, countryName }, or [] on
-// failure/timeout. countryCode is the ISO alpha-2 code Nominatim resolves —
-// used later to look up that country's electricity grid intensity.
+// failure/timeout. countryCode is the ISO alpha-2 code Photon resolves —
+// used later to decide the domestic/international train rate.
 async function searchPlaces(query) {
-  const url = `${NOMINATIM_BASE}?format=jsonv2&addressdetails=1&limit=8&q=${encodeURIComponent(query)}`;
+  const url = `${PHOTON_BASE}?limit=8&q=${encodeURIComponent(query)}`;
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), GEOCODE_TIMEOUT_MS);
   try {
@@ -256,13 +262,19 @@ async function searchPlaces(query) {
     clearTimeout(timeoutId);
     if (!response.ok) return [];
     const data = await response.json();
-    return data.map((r) => ({
-      label: formatPlaceLabel(r),
-      lat: parseFloat(r.lat),
-      lon: parseFloat(r.lon),
-      countryCode: r.address && r.address.country_code ? r.address.country_code.toUpperCase() : null,
-      countryName: r.address && r.address.country ? r.address.country : null,
-    }));
+    return (data.features || [])
+      .filter((f) => f.geometry && Array.isArray(f.geometry.coordinates))
+      .map((f) => {
+        const props = f.properties || {};
+        const [lon, lat] = f.geometry.coordinates;
+        return {
+          label: formatPlaceLabel(props),
+          lat,
+          lon,
+          countryCode: props.countrycode ? props.countrycode.toUpperCase() : null,
+          countryName: props.country || null,
+        };
+      });
   } catch (err) {
     clearTimeout(timeoutId);
     return [];
