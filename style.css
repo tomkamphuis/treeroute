@@ -1,0 +1,615 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  background: #04140d;
+  min-height: 100vh;
+  color: #e2e8f0;
+  overflow-x: hidden;
+}
+
+/* Smooth, blurred green blobs drifting and flickering upward like soft
+   flames — no pixel art this time, just soft gradients animated with
+   transform/opacity so it stays cheap to render. Fixed behind everything;
+   .page sits above it at z-index 1. */
+.flame-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 100%, #0a2e1f 0%, #04140d 55%, #020a07 100%);
+}
+
+.flame-bg span {
+  position: absolute;
+  bottom: -25%;
+  width: 46vw;
+  height: 75vh;
+  min-width: 260px;
+  min-height: 420px;
+  border-radius: 48% 48% 42% 42% / 60% 60% 40% 40%;
+  filter: blur(min(7vw, 70px));
+  opacity: 0.55;
+  background: radial-gradient(circle, #86efac 0%, #22c55e 32%, #065f46 60%, transparent 72%);
+  mix-blend-mode: screen;
+  animation: flame-rise 10s ease-in-out infinite;
+}
+
+.flame-bg span:nth-child(1) {
+  left: -8%;
+  animation-duration: 9s;
+  animation-delay: -1s;
+}
+.flame-bg span:nth-child(2) {
+  left: 12%;
+  animation-duration: 12.5s;
+  animation-delay: -4s;
+  background: radial-gradient(circle, #6ee7b7 0%, #10b981 32%, #047857 60%, transparent 72%);
+}
+.flame-bg span:nth-child(3) {
+  left: 36%;
+  animation-duration: 8s;
+  animation-delay: -6.5s;
+}
+.flame-bg span:nth-child(4) {
+  left: 58%;
+  animation-duration: 11s;
+  animation-delay: -2.5s;
+  background: radial-gradient(circle, #6ee7b7 0%, #10b981 32%, #047857 60%, transparent 72%);
+}
+.flame-bg span:nth-child(5) {
+  left: 80%;
+  animation-duration: 9.5s;
+  animation-delay: -7s;
+}
+
+@keyframes flame-rise {
+  0%,
+  100% {
+    transform: translateY(0) scaleX(1) skewX(0deg);
+    opacity: 0.4;
+  }
+  25% {
+    transform: translateY(-5%) scaleX(1.1) skewX(-4deg);
+    opacity: 0.62;
+  }
+  50% {
+    transform: translateY(-13%) scaleX(0.9) skewX(5deg);
+    opacity: 0.48;
+  }
+  75% {
+    transform: translateY(-5%) scaleX(1.06) skewX(-3deg);
+    opacity: 0.58;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flame-bg span {
+    animation: none;
+  }
+}
+
+.page {
+  position: relative;
+  z-index: 1;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 40px 20px 60px;
+}
+
+/* Embedded in the results, between the trip summary and the itinerary list
+   — the map's natural 2:1 (equirectangular) aspect ratio means the
+   contain-fit draw in pixelmap.js fills this box exactly, no letterboxing. */
+.map-embed {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: #06101d;
+  margin: 2px 0 18px;
+}
+
+.pixel-map,
+.pixel-route {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.pixel-route {
+  pointer-events: none;
+}
+
+.hero {
+  text-align: center;
+  color: #f8fafc;
+  margin-bottom: 24px;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.65);
+}
+
+.hero h1 {
+  font-size: 2rem;
+  margin: 0 0 8px;
+}
+
+.hero p {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #5eead4;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+}
+
+.card {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.62), rgba(2, 6, 23, 0.78));
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 6px;
+  padding: 28px;
+  box-shadow: 0 25px 70px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.field-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.field {
+  flex: 1;
+  position: relative;
+}
+
+label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #94a3b8;
+  margin-bottom: 6px;
+}
+
+input[type="text"],
+input[type="number"] {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 4px;
+  font-size: 1rem;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f1f5f9;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+
+input[type="text"]::placeholder,
+input[type="number"]::placeholder {
+  color: rgba(226, 232, 240, 0.4);
+}
+
+input[type="text"]:focus,
+input[type="number"]:focus {
+  outline: none;
+  border-color: #2dd4bf;
+  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.22);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.swap-btn {
+  flex: 0 0 auto;
+  height: 42px;
+  width: 42px;
+  margin-bottom: 1px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 1.1rem;
+  cursor: pointer;
+  color: #e2e8f0;
+  transition: background 0.15s;
+}
+
+.swap-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.travelers-field,
+.mode-field,
+.car-fuel-field,
+.trip-type-field {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+select#modeSelect,
+select#carFuelSelect,
+select#tripTypeSelect {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 4px;
+  font-size: 1rem;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f1f5f9;
+}
+
+select#modeSelect option,
+select#carFuelSelect option,
+select#tripTypeSelect option {
+  background: #0f172a;
+  color: #f1f5f9;
+}
+
+select#modeSelect:focus,
+select#carFuelSelect:focus,
+select#tripTypeSelect:focus {
+  outline: none;
+  border-color: #2dd4bf;
+  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.22);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* Small "i" badge that reveals a longer explanation on hover/focus, instead
+   of showing the full text inline all the time. */
+.info-tip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  margin-left: 2px;
+  border-radius: 50%;
+  background: rgba(148, 163, 184, 0.2);
+  color: #94a3b8;
+  font-size: 0.68rem;
+  font-weight: 700;
+  font-style: normal;
+  font-family: Georgia, "Times New Roman", serif;
+  cursor: help;
+  vertical-align: middle;
+}
+
+.info-tip .tooltip-bubble {
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 230px;
+  background: rgba(15, 23, 42, 0.97);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 4px;
+  padding: 9px 11px;
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: #e2e8f0;
+  line-height: 1.4;
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.12s ease;
+  z-index: 30;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.info-tip:hover .tooltip-bubble,
+.info-tip:focus .tooltip-bubble,
+.info-tip:focus-visible .tooltip-bubble {
+  opacity: 1;
+  visibility: visible;
+}
+
+.suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: rgba(15, 23, 42, 0.95);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 4px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  max-height: 220px;
+  overflow-y: auto;
+  z-index: 20;
+  display: none;
+}
+
+.suggestions.open {
+  display: block;
+}
+
+.suggestion-item {
+  padding: 9px 12px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  color: #f1f5f9;
+}
+
+.suggestion-item:hover,
+.suggestion-item.active {
+  background: rgba(45, 212, 191, 0.16);
+}
+
+.suggestion-item .country {
+  color: #94a3b8;
+  font-size: 0.8rem;
+}
+
+.suggestion-empty {
+  padding: 9px 12px;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.calculate-btn {
+  width: 100%;
+  padding: 13px;
+  border: none;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #0f766e 0%, #0e7490 100%);
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.15s, box-shadow 0.15s;
+}
+
+.calculate-btn:hover {
+  filter: brightness(1.15);
+  box-shadow: 0 0 24px rgba(45, 212, 191, 0.35);
+}
+
+.calculate-btn:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.error-box {
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  color: #fecaca;
+  padding: 10px 12px;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  margin-bottom: 16px;
+}
+
+.results {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.results-summary {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #f8fafc;
+  margin-bottom: 4px;
+}
+
+.data-quality-note {
+  font-size: 0.78rem;
+  color: rgba(226, 232, 240, 0.5);
+  font-style: italic;
+  margin: 0 0 16px;
+}
+
+.itinerary-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #5eead4;
+  margin: 0 0 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.short-trip-options {
+  margin-top: 4px;
+  margin-bottom: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.2);
+}
+
+.short-trip-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #94a3b8;
+  margin: 0 0 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+/* Secondary to the chosen itinerary above — same shape, quieter emphasis */
+.short-trip-options .leg-item {
+  background: rgba(255, 255, 255, 0.025);
+  border-style: dashed;
+}
+
+.short-trip-options .leg-mode {
+  color: #cbd5e1;
+  font-weight: 500;
+}
+
+.short-trip-options .leg-value {
+  color: #94a3b8;
+}
+
+.leg-sub {
+  font-size: 0.78rem;
+  color: rgba(226, 232, 240, 0.55);
+  margin-top: 2px;
+}
+
+.legs-list {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.leg-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.leg-icon {
+  font-size: 1.4rem;
+  flex: 0 0 auto;
+}
+
+.leg-info {
+  flex: 1;
+}
+
+.leg-mode {
+  font-weight: 600;
+  color: #f1f5f9;
+}
+
+.leg-detail {
+  font-size: 0.82rem;
+  color: #94a3b8;
+}
+
+.leg-value {
+  font-weight: 700;
+  color: #5eead4;
+  white-space: nowrap;
+}
+
+.results-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  background: rgba(45, 212, 191, 0.12);
+  border: 1px solid rgba(45, 212, 191, 0.35);
+  border-radius: 4px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #5eead4;
+  margin-bottom: 14px;
+}
+
+.results-total .per-person {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #5eead4;
+  opacity: 0.85;
+  margin-top: 2px;
+}
+
+.results-note {
+  font-size: 0.85rem;
+  color: #cbd5e1;
+  margin: 0;
+}
+
+/* Tree-years / years-to-absorb compensation block — see
+   computeTreeCompensation in script.js for the model. Deliberately plain
+   text, not an icon grid: a "tree-years" figure doesn't represent a
+   literal number of trees the way the old per-tree count did. */
+/* Same boxed treatment as .results-total (padding, border, radius,
+   margin), just in the tree-ish green rather than teal, so the two read
+   as siblings rather than one being a plain afterthought under the other. */
+.tree-compensation {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  background: rgba(52, 211, 153, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  border-radius: 4px;
+  margin-bottom: 14px;
+}
+
+.tree-years-line {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #6ee7b7;
+}
+
+.tree-years-line strong {
+  color: #6ee7b7;
+}
+
+.tree-absorb-line {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #cbd5e1;
+}
+
+.tree-range {
+  color: #94a3b8;
+  font-size: 0.85em;
+  font-weight: 500;
+}
+
+.tree-basis {
+  font-size: 0.78rem;
+  color: #94a3b8;
+  font-style: italic;
+  font-weight: 400;
+  margin-left: 2px;
+}
+
+.results-warning {
+  font-size: 0.88rem;
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  border-radius: 4px;
+  padding: 10px 12px;
+  margin: 0 0 16px;
+}
+
+.results-warning.info {
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.14);
+  border-color: rgba(96, 165, 250, 0.35);
+}
+
+.results-alt {
+  font-size: 0.88rem;
+  color: #fde68a;
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  border-radius: 4px;
+  padding: 10px 12px;
+  margin: 12px 0 0;
+}
+
+.disclaimer {
+  text-align: center;
+  color: rgba(226, 232, 240, 0.55);
+  font-size: 0.78rem;
+  margin-top: 24px;
+  line-height: 1.5;
+}

@@ -1,0 +1,68 @@
+.eval-summary {
+  text-align: center;
+  font-weight: 700;
+  margin: 14px 0;
+  font-size: 1.05rem;
+}
+
+.eval-summary-pass {
+  color: #5eead4;
+}
+
+.eval-summary-fail {
+  color: #fca5a5;
+}
+
+.eval-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.eval-item {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.eval-id {
+  font-weight: 700;
+  font-family: monospace;
+  font-size: 0.85rem;
+  color: #f1f5f9;
+}
+
+.eval-desc {
+  font-size: 0.82rem;
+  color: #94a3b8;
+  margin: 4px 0 8px;
+}
+
+.eval-result {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.eval-pass {
+  border-color: rgba(45, 212, 191, 0.35);
+  background: rgba(45, 212, 191, 0.1);
+}
+.eval-pass .eval-result {
+  color: #5eead4;
+}
+
+.eval-fail {
+  border-color: rgba(248, 113, 113, 0.4);
+  background: rgba(239, 68, 68, 0.12);
+}
+.eval-fail .eval-result {
+  color: #fca5a5;
+}
+
+.eval-pending .eval-result {
+  color: #94a3b8;
+}

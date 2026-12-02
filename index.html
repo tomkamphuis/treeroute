@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Treeroute</title>
+<link rel="stylesheet" href="style.css?v=16" />
+</head>
+<body>
+  <div class="flame-bg" aria-hidden="true">
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+  </div>
+
+  <div class="page">
+    <header class="hero">
+      <h1>🌳 Treeroute</h1>
+      <p>See the carbon cost of every route.</p>
+    </header>
+
+    <main class="card">
+      <form id="tripForm" autocomplete="off">
+        <div class="field-row">
+          <div class="field autocomplete-field">
+            <label for="originInput">From</label>
+            <input type="text" id="originInput" placeholder="Start typing a city…" />
+            <div class="suggestions" id="originSuggestions"></div>
+          </div>
+
+          <button type="button" id="swapBtn" class="swap-btn" title="Swap origin and destination" aria-label="Swap origin and destination">⇄</button>
+
+          <div class="field autocomplete-field">
+            <label for="destinationInput">To</label>
+            <input type="text" id="destinationInput" placeholder="Start typing a city…" />
+            <div class="suggestions" id="destinationSuggestions"></div>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field travelers-field">
+            <label for="travelersInput">Number of travelers</label>
+            <input type="number" id="travelersInput" min="1" step="1" value="1" />
+          </div>
+
+          <div class="field mode-field">
+            <label for="modeSelect">Transport mode</label>
+            <select id="modeSelect">
+              <option value="auto" selected>Auto (recommended)</option>
+              <option value="car">Car</option>
+              <option value="train">Train</option>
+              <option value="ferry">Ferry</option>
+              <option value="flight">Flight</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field car-fuel-field" id="carFuelField">
+            <label for="carFuelSelect"
+              >Car fuel
+              <span class="info-tip" tabindex="0"
+                >i<span class="tooltip-bubble"
+                  >Car fuel applies to any car leg. Electric uses an NL grid-average figure, not your actual
+                  electricity source.</span
+                ></span
+              ></label
+            >
+            <select id="carFuelSelect">
+              <option value="unknown" selected>Unknown / average</option>
+              <option value="petrol">Petrol</option>
+              <option value="diesel">Diesel</option>
+              <option value="lpg">LPG</option>
+              <option value="cng">CNG</option>
+              <option value="phev">Plug-in hybrid</option>
+              <option value="electric">Electric</option>
+              <option value="hydrogen">Hydrogen (grey)</option>
+            </select>
+          </div>
+
+          <div class="field trip-type-field">
+            <label for="tripTypeSelect"
+              >Trip type
+              <span class="info-tip" tabindex="0"
+                >i<span class="tooltip-bubble">Round trip doubles the whole journey, there and back.</span></span
+              ></label
+            >
+            <select id="tripTypeSelect">
+              <option value="round" selected>Round trip</option>
+              <option value="oneway">One-way</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="errorBox" class="error-box" hidden></div>
+
+        <button type="submit" id="calculateBtn" class="calculate-btn">Calculate</button>
+      </form>
+
+      <section id="results" class="results" hidden>
+        <p class="results-warning" id="resultsWarning" hidden></p>
+
+        <div class="results-summary" id="resultsSummary"></div>
+        <p class="data-quality-note">
+          Estimated figures
+          <span class="info-tip" tabindex="0"
+            >i<span class="tooltip-bubble"
+              >(data quality level C) — based on national averages, not your specific vehicle or flight.</span
+            ></span
+          >
+        </p>
+
+        <div class="results-note" id="resultsNote"></div>
+
+        <div id="mapEmbed" class="map-embed">
+          <canvas id="pixelMap" class="pixel-map"></canvas>
+          <canvas id="pixelRoute" class="pixel-route"></canvas>
+        </div>
+
+        <p class="itinerary-label">Your itinerary:</p>
+        <ul class="legs-list" id="legsList"></ul>
+
+        <div id="shortTripOptions" class="short-trip-options" hidden>
+          <p class="short-trip-label">Other options for this short trip:</p>
+          <ul class="legs-list" id="shortTripList"></ul>
+        </div>
+
+        <div class="results-total" id="resultsTotal"></div>
+
+        <p class="results-alt" id="resultsAlt" hidden></p>
+      </section>
+    </main>
+
+    <footer class="disclaimer">
+      Emission factors: CO2emissiefactoren.nl NL list 2026 (car, train, flight), DEFRA (ferry) — well-to-wheel,
+      flight figures include non-CO2 effects. Estimates only; not based on your specific vehicle or flight.<br />
+      Place search by OpenStreetMap Nominatim · routing by OSRM · airport data via OurAirports.
+    </footer>
+  </div>
+
+  <script src="pixelmap.js?v=5"></script>
+  <script src="script.js?v=6"></script>
+</body>
+</html>

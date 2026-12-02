@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Treeroute — Evals</title>
+<link rel="stylesheet" href="style.css?v=16" />
+<link rel="stylesheet" href="evals.css?v=1" />
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <h1>🧪 Treeroute — Evals</h1>
+      <p>Runs real itineraries through the live pipeline (geocoding, routing, airport lookup) to catch regressions.</p>
+    </header>
+
+    <main class="card">
+      <button type="button" id="runEvalsBtn" class="calculate-btn">Run all evals</button>
+      <p class="eval-summary" id="evalSummary"></p>
+      <ul class="eval-list" id="evalResults"></ul>
+    </main>
+
+    <footer class="disclaimer">
+      Hits the same live services the app uses (Nominatim, OSRM, OurAirports) — results can shift if those change,
+      and runs take a little while since nothing here is mocked.
+    </footer>
+  </div>
+
+  <script src="script.js?v=2"></script>
+  <script src="evals.js?v=2"></script>
+</body>
+</html>
