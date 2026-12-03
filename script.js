@@ -1062,18 +1062,6 @@ const resultsAlt = document.getElementById("resultsAlt");
 const shortTripOptions = document.getElementById("shortTripOptions");
 const shortTripList = document.getElementById("shortTripList");
 
-document.getElementById("swapBtn").addEventListener("click", () => {
-  const originPlace = originInput.selectedPlace;
-  const destinationPlace = destinationInput.selectedPlace;
-  const originValue = originInput.value;
-  const destinationValue = destinationInput.value;
-
-  originInput.value = destinationValue;
-  originInput.selectedPlace = destinationPlace;
-  destinationInput.value = originValue;
-  destinationInput.selectedPlace = originPlace;
-});
-
 function showError(message) {
   errorBox.textContent = message;
   errorBox.hidden = false;
