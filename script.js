@@ -249,6 +249,14 @@ const GEOCODE_MAX_SUGGESTIONS = 8;
 // and drop repeats after labelling.
 const GEOCODE_FETCH_LIMIT = 20;
 
+// Only suggest settlements: cities, towns and villages. Without this Photon
+// also returns streets, canals, railway stations and administrative
+// boundaries, which aren't useful trip endpoints. Photon ORs repeated
+// osm_tag filters together.
+const PLACE_TYPE_FILTER = ["city", "town", "village"]
+  .map((type) => `&osm_tag=place:${type}`)
+  .join("");
+
 // "Name, Region, Country". The region (state/province) tells same-named
 // places apart, e.g. Berlin in Germany vs. New Hampshire vs. Illinois.
 function formatPlaceLabel(props) {
@@ -262,7 +270,7 @@ function formatPlaceLabel(props) {
 // failure/timeout. countryCode is the ISO alpha-2 code Photon resolves —
 // used later to decide the domestic/international train rate.
 async function searchPlaces(query) {
-  const url = `${PHOTON_BASE}?limit=${GEOCODE_FETCH_LIMIT}&q=${encodeURIComponent(query)}`;
+  const url = `${PHOTON_BASE}?limit=${GEOCODE_FETCH_LIMIT}&q=${encodeURIComponent(query)}${PLACE_TYPE_FILTER}`;
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), GEOCODE_TIMEOUT_MS);
   try {
