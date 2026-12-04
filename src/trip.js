@@ -37,10 +37,19 @@ export function chooseAutoMode(groundKm) {
   return "flight";
 }
 
-export function resolvePrimaryMode(modeOverride, groundKm) {
-  if (!modeOverride || modeOverride === "auto") return chooseAutoMode(groundKm);
-  if (!MODES.includes(modeOverride)) throw new RangeError(`unknown transport mode: ${modeOverride}`);
+function isAuto(modeOverride) {
+  return !modeOverride || modeOverride === "auto";
+}
+
+export function assertKnownMode(modeOverride) {
+  if (!isAuto(modeOverride) && !MODES.includes(modeOverride)) {
+    throw new RangeError(`unknown transport mode: ${modeOverride}`);
+  }
   return modeOverride;
+}
+
+export function resolvePrimaryMode(modeOverride, groundKm) {
+  return isAuto(assertKnownMode(modeOverride)) ? chooseAutoMode(groundKm) : modeOverride;
 }
 
 export function tripMultiplierFor(tripType) {
@@ -147,6 +156,7 @@ export async function calculateTrip({ origin, destination, travelers, mode = "au
   assertCoordinates(origin, "origin");
   assertCoordinates(destination, "destination");
   assertPositiveInteger(travelers, "travelers");
+  assertKnownMode(mode); // before any network call
   const tripMultiplier = tripMultiplierFor(tripType);
   const carFuelInfo = resolveCarFuelInfo(carFuel);
   const isInternationalTrain = isInternationalTrip(origin, destination);

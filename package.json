@@ -7,7 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test --experimental-test-coverage --test-coverage-include=src/** --test-coverage-lines=95 --test-coverage-branches=90 --test-coverage-functions=100 'test/**/*.test.js'",
+    "test": "node --import ./test/setup.js --test --experimental-test-coverage --test-coverage-include=src/** --test-coverage-lines=95 --test-coverage-branches=90 --test-coverage-functions=100 'test/**/*.test.js'",
     "test:evals": "node scripts/run-evals.mjs"
   },
   "devDependencies": {

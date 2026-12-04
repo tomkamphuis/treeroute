@@ -14,24 +14,7 @@ import {
   tripMultiplierFor,
   validateTripInput,
 } from "../src/trip.js";
-import { AMSTERDAM, BANGKOK, LONDON, ROTTERDAM, osrmRoute, stubFetch } from "./helpers.js";
-
-const AIRPORTS_CSV = [
-  '"type","name","latitude_deg","longitude_deg","scheduled_service","iata_code"',
-  '"large_airport","Schiphol",52.3086,4.7639,"yes","AMS"',
-  '"large_airport","Suvarnabhumi",13.69,100.75,"yes","BKK"',
-  '"large_airport","Heathrow",51.47,-0.4543,"yes","LHR"',
-].join("\n");
-
-// A fake internet: OSRM answers with `routeKm` (or an error status), the
-// airports dataset with AIRPORTS_CSV (or an error).
-function stubServices(t, { routeKm = 100, routeStatus = 200, ferrySteps = [], airportsStatus = 200 } = {}) {
-  return stubFetch(t, (url) => {
-    if (url.includes("router.project-osrm.org")) return { status: routeStatus, json: osrmRoute(routeKm * 1000, ferrySteps) };
-    if (url.includes("ourairports")) return { status: airportsStatus, text: AIRPORTS_CSV };
-    throw new Error(`unexpected request: ${url}`);
-  });
-}
+import { AIRPORTS_CSV, AMSTERDAM, BANGKOK, LONDON, ROTTERDAM, stubFetch, stubServices } from "./helpers.js";
 
 beforeEach(() => resetAirportCache());
 

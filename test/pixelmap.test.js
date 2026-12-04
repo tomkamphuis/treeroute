@@ -222,6 +222,26 @@ describe("createPixelMap", () => {
     assert.equal(count(routeCanvas.ctx, "fillRect"), 0);
   });
 
+  it("draws a trans-Pacific route across the date line, not across the whole map", () => {
+    const { map, routeCanvas } = setup();
+    map.resize();
+    map.setTexture({});
+    // Tokyo → Los Angeles: x≈320 → x≈62 on a 360-wide map; the short way is east, off the right edge.
+    map.plotItinerary({
+      points: [{ lat: 0, lng: 0, color: "#fff" }],
+      arcs: [{ startLat: 35.68, startLng: 139.69, endLat: 34.05, endLng: -118.24, color: "#fb0" }],
+    });
+    const trailXs = [];
+    let color = null;
+    for (const [name, ...args] of routeCanvas.ctx.calls) {
+      if (name === "set:fillStyle") color = args[0];
+      if (name === "fillRect" && color === "#fb0") trailXs.push(args[0]);
+    }
+    assert.ok(trailXs.length > 0);
+    assert.ok(trailXs.some((x) => x > 360), "continues past the right edge");
+    assert.ok(!trailXs.some((x) => x > 100 && x < 300), "doesn't cut back across Africa/Europe");
+  });
+
   it("redraws the last plotted route after a resize", () => {
     const { map, routeCanvas } = setup();
     map.resize();
