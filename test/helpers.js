@@ -99,18 +99,19 @@ export function osrmRoute(distanceM, ferrySteps = []) {
   };
 }
 
-// A tiny OurAirports extract: one airport per test city.
-export const AIRPORTS_CSV = [
-  '"type","name","latitude_deg","longitude_deg","scheduled_service","iata_code"',
-  '"large_airport","Schiphol",52.3086,4.7639,"yes","AMS"',
-  '"large_airport","Suvarnabhumi",13.69,100.75,"yes","BKK"',
-  '"large_airport","Heathrow",51.47,-0.4543,"yes","LHR"',
-  '"large_airport","Barcelona El Prat",41.2971,2.0785,"yes","BCN"',
-].join("\n");
+// A tiny data/airports.json: one airport per test city.
+export const AIRPORTS_JSON = {
+  airports: [
+    ["Schiphol", "AMS", 52.3086, 4.7639],
+    ["Suvarnabhumi", "BKK", 13.69, 100.75],
+    ["Heathrow", "LHR", 51.47, -0.4543],
+    ["Barcelona El Prat", "BCN", 41.2971, 2.0785],
+  ],
+};
 
 // A fake internet for the trip pipeline: OSRM answers with a `routeKm` route
 // (or `route` verbatim, or an error status), the airports dataset with
-// AIRPORTS_CSV (or an error status), Photon with `places`. Anything else is
+// AIRPORTS_JSON (or an error status), Photon with `places`. Anything else is
 // an unexpected request and fails the test.
 export function stubServices(
   t,
@@ -120,8 +121,7 @@ export function stubServices(
     if (url.startsWith("https://router.project-osrm.org/")) {
       return { status: routeStatus, json: route ?? osrmRoute(routeKm * 1000, ferrySteps) };
     }
-    if (url.startsWith("https://davidmegginson.github.io/ourairports-data/"))
-      return { status: airportsStatus, text: AIRPORTS_CSV };
+    if (url.endsWith("/data/airports.json")) return { status: airportsStatus, json: AIRPORTS_JSON };
     if (url.startsWith("https://photon.komoot.io/")) return { json: { type: "FeatureCollection", features: places } };
     throw new Error(`unexpected request: ${url}`);
   });

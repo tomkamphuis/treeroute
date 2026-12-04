@@ -14,7 +14,7 @@ import {
   tripMultiplierFor,
   validateTripInput,
 } from "../src/trip.js";
-import { AIRPORTS_CSV, AMSTERDAM, BANGKOK, LONDON, ROTTERDAM, stubFetch, stubServices } from "./helpers.js";
+import { AIRPORTS_JSON, AMSTERDAM, BANGKOK, LONDON, ROTTERDAM, stubFetch, stubServices } from "./helpers.js";
 
 beforeEach(() => resetAirportCache());
 
@@ -84,7 +84,9 @@ describe("buildFlightLegs", () => {
   });
 
   it("uses straight-line transfer distance when routing finds no road", async (t) => {
-    stubFetch(t, (url) => (url.includes("ourairports") ? { text: AIRPORTS_CSV } : { json: { code: "NoRoute" } }));
+    stubFetch(t, (url) =>
+      url.endsWith("/data/airports.json") ? { json: AIRPORTS_JSON } : { json: { code: "NoRoute" } },
+    );
     const result = await buildFlightLegs(AMSTERDAM, BANGKOK, 1, fuel);
     // Amsterdam centre → Schiphol is ~10 km in a straight line
     assert.ok(result.legs[0].distanceKm > 5 && result.legs[0].distanceKm < 15, `got ${result.legs[0].distanceKm}`);
