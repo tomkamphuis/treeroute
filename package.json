@@ -14,11 +14,13 @@
     "typecheck": "tsc -p .",
     "check": "npm run lint && npm run typecheck && npm test",
     "build:airports": "node scripts/build-airports.mjs",
-    "test:a11y": "node scripts/run-a11y.mjs"
+    "test:a11y": "node scripts/run-a11y.mjs",
+    "test:lighthouse": "lhci autorun"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.39.5",
+    "@lhci/cli": "^0.16.1",
     "@types/node": "^26.6.11",
     "eslint": "^9.39.5",
     "eslint-plugin-no-unsanitized": "^4.1.5",
