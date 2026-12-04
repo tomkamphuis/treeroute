@@ -243,18 +243,34 @@ const GEOCODE_TIMEOUT_MS = 6000;
 const GEOCODE_MIN_CHARS = 3;
 const GEOCODE_DEBOUNCE_MS = 400;
 
+const GEOCODE_MAX_SUGGESTIONS = 8;
+// Photon often returns the same place several times (the city node, its
+// municipal boundary, its railway stations…), so ask for more than we show
+// and drop repeats after labelling.
+const GEOCODE_FETCH_LIMIT = 20;
+
+// Only suggest settlements: cities, towns and villages. Without this Photon
+// also returns streets, canals, railway stations and administrative
+// boundaries, which aren't useful trip endpoints. Photon ORs repeated
+// osm_tag filters together.
+const PLACE_TYPE_FILTER = ["city", "town", "village"]
+  .map((type) => `&osm_tag=place:${type}`)
+  .join("");
+
+// "Name, Region, Country". The region (state/province) tells same-named
+// places apart, e.g. Berlin in Germany vs. New Hampshire vs. Illinois.
 function formatPlaceLabel(props) {
   const locality = props.name || props.city || props.town || props.village;
-  const country = props.country;
-  if (locality && country && locality !== country) return `${locality}, ${country}`;
-  return [locality, country].filter(Boolean).join(", ") || "Unknown place";
+  const parts = [locality, props.state, props.country].filter(Boolean);
+  const unique = parts.filter((part, i) => parts.indexOf(part) === i);
+  return unique.join(", ") || "Unknown place";
 }
 
 // Returns a list of { label, lat, lon, countryCode, countryName }, or [] on
 // failure/timeout. countryCode is the ISO alpha-2 code Photon resolves —
 // used later to decide the domestic/international train rate.
 async function searchPlaces(query) {
-  const url = `${PHOTON_BASE}?limit=8&q=${encodeURIComponent(query)}`;
+  const url = `${PHOTON_BASE}?limit=${GEOCODE_FETCH_LIMIT}&q=${encodeURIComponent(query)}${PLACE_TYPE_FILTER}`;
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), GEOCODE_TIMEOUT_MS);
   try {
@@ -274,7 +290,12 @@ async function searchPlaces(query) {
           countryCode: props.countrycode ? props.countrycode.toUpperCase() : null,
           countryName: props.country || null,
         };
-      });
+      })
+      // Same label means the user can't tell them apart anyway; keep the
+      // first, since Photon ranks the actual place above its boundary or
+      // stations.
+      .filter((place, i, all) => all.findIndex((p) => p.label === place.label) === i)
+      .slice(0, GEOCODE_MAX_SUGGESTIONS);
   } catch (err) {
     clearTimeout(timeoutId);
     return [];
