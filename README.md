@@ -35,6 +35,16 @@ npm run format      # fix formatting and auto-fixable lint findings
 All of them run on every pull request and must pass before merging to
 `main`; every push to `main` runs them again and then deploys.
 
+## Dependencies and security
+
+- The site loads nothing from CDNs: the map texture (`assets/earth-180x90.png`,
+  NASA Blue Marble, public domain, pre-shrunk to the 180×90 grid the map
+  uses) and the airport list are served with the site. The only outside
+  calls are place search (Photon) and routing (OSRM), and a
+  Content-Security-Policy in the page allows exactly those.
+- GitHub Actions are pinned to full commit SHAs; Dependabot opens weekly
+  update PRs for them and for the npm dev tooling.
+
 To serve the app locally, run any static server from the repo root (ES
 modules don't load from `file://`), e.g. `python3 -m http.server`, and open
 http://localhost:8000.

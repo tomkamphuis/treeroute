@@ -8,9 +8,11 @@
 
 export const MAP_PIXEL_COLS = 180; // one sample per 2° of longitude
 export const MAP_PIXEL_ROWS = 90; // one sample per 2° of latitude
-// The "blue marble" texture: natural colors (blue ocean, green/brown land)
-// rather than a mostly-black night map.
-export const EARTH_TEXTURE_URL = "https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg";
+// NASA's "Blue Marble" (public domain): natural colors (blue ocean,
+// green/brown land) rather than a mostly-black night map. Served with the
+// site, already downsampled to the grid size (41 KB instead of a 1.4 MB
+// 4096×2048 JPEG from a CDN on every page load).
+export const EARTH_TEXTURE_URL = new URL("../assets/earth-180x90.png", import.meta.url).href;
 export const MAP_BACKGROUND = "#06101d";
 const MAX_DEVICE_PIXEL_RATIO = 2;
 
@@ -183,7 +185,6 @@ export function createPixelMap({ embed, mapCanvas, routeCanvas, win = globalThis
   // up; the app is fully usable without it.
   function loadTexture(url = EARTH_TEXTURE_URL) {
     const image = new win.Image();
-    image.crossOrigin = "anonymous";
     image.onload = () => setTexture(image);
     image.src = url;
     return image;

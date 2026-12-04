@@ -2,9 +2,9 @@
   "name": "treeroute",
   "private": true,
   "type": "module",
-  "description": "CI tooling only — the app itself is plain static HTML/CSS/JS (native ES modules) with no build step.",
+  "description": "CI tooling only \u2014 the app itself is plain static HTML/CSS/JS (native ES modules) with no build step.",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.22"
   },
   "scripts": {
     "test": "node --import ./test/setup.js --test --experimental-test-coverage --test-coverage-include=src/** --test-coverage-lines=95 --test-coverage-branches=90 --test-coverage-functions=100 'test/**/*.test.js'",
@@ -21,7 +21,7 @@
     "eslint": "^9.39.5",
     "eslint-plugin-no-unsanitized": "^4.1.5",
     "globals": "^17.15.0",
-    "jsdom": "^25.0.1",
+    "jsdom": "^31.0.1",
     "playwright": "^1.48.0",
     "prettier": "^3.10.2",
     "typescript": "^7.0.2"

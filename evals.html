@@ -3,6 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Only our own files may run or load; the app talks to exactly two
+         outside services (place search and routing). Blocks injected
+         scripts and third-party requests even if a bug lets one in. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://photon.komoot.io https://router.project-osrm.org; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
     <title>Treeroute — Evals</title>
     <link rel="stylesheet" href="style.css?v=16" />
     <link rel="stylesheet" href="evals.css?v=1" />

@@ -158,12 +158,12 @@ describe("createPixelMap", () => {
     assert.equal(count(mapCanvas.ctx, "drawImage"), 0);
   });
 
-  it("loadTexture() requests the earth image cross-origin", () => {
+  it("loadTexture() requests the earth image served with the site", () => {
     const { map, images } = setup();
     const image = map.loadTexture();
     assert.equal(images[0], image);
     assert.equal(image.src, EARTH_TEXTURE_URL);
-    assert.equal(image.crossOrigin, "anonymous");
+    assert.match(EARTH_TEXTURE_URL, /\/assets\/earth-180x90\.png$/);
   });
 
   it("downsamples the texture once loaded and draws it scaled up", () => {
