@@ -26,6 +26,13 @@ export const SHUTTLE_FERRY_NAME_PATTERN = /shuttle/i;
 // "estimated" (straight-line fallback). carKm/ferryKm split out any ferry
 // (or vehicle-shuttle) segments OSRM's route includes — without this, a
 // route that crosses by ferry would silently be counted as ordinary driving.
+/** @typedef {import("./types.js").GroundInfo} GroundInfo */
+/** @typedef {import("./types.js").Point} Point */
+
+/**
+ * @param {GroundInfo["source"]} source
+ * @returns {GroundInfo}
+ */
 export function noDistance(source) {
   return { km: null, carKm: null, ferryKm: null, shuttleKm: null, source };
 }
@@ -35,6 +42,7 @@ export function buildRouteUrl(origin, destination) {
 }
 
 // Turns an OSRM /route response into a ground-distance result.
+/** @returns {GroundInfo} */
 export function parseOsrmRoute(data) {
   if (!data || data.code !== "Ok" || !Array.isArray(data.routes) || data.routes.length === 0) {
     return noDistance("no-route");
@@ -54,6 +62,11 @@ export function parseOsrmRoute(data) {
   return { km, carKm: km - ferryKm, ferryKm, shuttleKm: shuttleM / 1000, source: "routed" };
 }
 
+/**
+ * @param {Point} origin
+ * @param {Point} destination
+ * @returns {Promise<GroundInfo>}
+ */
 export async function fetchRoadDistanceKm(origin, destination) {
   try {
     const data = await fetchWithTimeout(buildRouteUrl(origin, destination), { timeoutMs: ROAD_API_TIMEOUT_MS });
@@ -66,6 +79,12 @@ export async function fetchRoadDistanceKm(origin, destination) {
 // Resolves the ground (car/train/ferry) distance to use, with graceful
 // fallbacks. The fallback estimate assumes no ferry component, since there's
 // no way to know the route's composition without reaching the routing API.
+/**
+ * @param {Point} origin
+ * @param {Point} destination
+ * @param {number} straightLineKm
+ * @returns {Promise<GroundInfo>}
+ */
 export async function resolveGroundDistance(origin, destination, straightLineKm) {
   if (straightLineKm > GROUND_ROUTE_LOOKUP_MAX_KM) return noDistance("unavailable");
   const result = await fetchRoadDistanceKm(origin, destination);

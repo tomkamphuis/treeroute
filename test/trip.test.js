@@ -72,7 +72,10 @@ describe("buildFlightLegs", () => {
   it("flies between the nearest airports with car transfers either side", async (t) => {
     stubServices(t, { routeKm: 20 });
     const result = await buildFlightLegs(AMSTERDAM, BANGKOK, 1, fuel);
-    assert.deepEqual(result.legs.map((l) => l.mode), ["Car to Schiphol", "Flight", "Car from Suvarnabhumi"]);
+    assert.deepEqual(
+      result.legs.map((l) => l.mode),
+      ["Car to Schiphol", "Flight", "Car from Suvarnabhumi"],
+    );
     assert.equal(result.legs[0].distanceKm, 20);
     assert.match(result.legs[1].detail, /AMS→BKK/);
     assert.equal(result.airportLookupFailed, false);
@@ -91,7 +94,10 @@ describe("buildFlightLegs", () => {
   it("falls back to a direct city-to-city flight when the airports can't be loaded", async (t) => {
     stubServices(t, { airportsStatus: 500 });
     const result = await buildFlightLegs(AMSTERDAM, BANGKOK, 2, fuel);
-    assert.deepEqual(result.legs.map((l) => l.mode), ["Flight"]);
+    assert.deepEqual(
+      result.legs.map((l) => l.mode),
+      ["Flight"],
+    );
     assert.equal(result.airportLookupFailed, true);
     assert.equal(result.originAirport, null);
     assert.equal(result.originTransfer, null);
@@ -112,13 +118,21 @@ describe("buildTripLegs", () => {
   it("builds a car trip in auto mode for a short distance", async () => {
     const result = await buildTripLegs({ ...base, groundInfo: routed, modeOverride: "auto" });
     assert.equal(result.primaryMode, "car");
-    assert.deepEqual(result.legs.map((l) => l.mode), ["Car"]);
+    assert.deepEqual(
+      result.legs.map((l) => l.mode),
+      ["Car"],
+    );
     assert.equal(result.airportLookupFailed, false);
     assert.equal(result.originAirport, null);
   });
 
   it("builds a train trip at the international rate across a border", async () => {
-    const result = await buildTripLegs({ ...base, destination: LONDON, groundInfo: { ...routed, km: 540, carKm: 540 }, modeOverride: "train" });
+    const result = await buildTripLegs({
+      ...base,
+      destination: LONDON,
+      groundInfo: { ...routed, km: 540, carKm: 540 },
+      modeOverride: "train",
+    });
     assert.match(result.legs[0].detail, /international/);
   });
 
@@ -130,7 +144,12 @@ describe("buildTripLegs", () => {
 
   it("builds a flight trip", async (t) => {
     stubServices(t, { routeKm: 15 });
-    const result = await buildTripLegs({ ...base, destination: BANGKOK, groundInfo: { km: null }, modeOverride: "auto" });
+    const result = await buildTripLegs({
+      ...base,
+      destination: BANGKOK,
+      groundInfo: { km: null },
+      modeOverride: "auto",
+    });
     assert.equal(result.primaryMode, "flight");
     assert.equal(result.legs.length, 3);
     assert.equal(result.destinationAirport.code, "BKK");
@@ -163,7 +182,10 @@ describe("validateTripInput", () => {
     }
   });
   it("rejects two places that are effectively the same", () => {
-    assert.match(validateTripInput({ ...valid, destination: { ...AMSTERDAM, lat: AMSTERDAM.lat + 0.001 } }), /too close together/);
+    assert.match(
+      validateTripInput({ ...valid, destination: { ...AMSTERDAM, lat: AMSTERDAM.lat + 0.001 } }),
+      /too close together/,
+    );
   });
 });
 
@@ -193,13 +215,19 @@ describe("calculateTrip", () => {
     stubServices(t, { routeKm: 4 });
     const near = { ...AMSTERDAM, lat: AMSTERDAM.lat + 0.03 };
     const trip = await calculateTrip({ origin: AMSTERDAM, destination: near, travelers: 1 });
-    assert.deepEqual(trip.shortTripLegs.map((l) => l.mode), ["Walking / cycling", "Local train", "Bus"]);
+    assert.deepEqual(
+      trip.shortTripLegs.map((l) => l.mode),
+      ["Walking / cycling", "Local train", "Bus"],
+    );
   });
 
   it("flags a train trip that needs a sea crossing", async (t) => {
     stubServices(t, { routeKm: 900, ferrySteps: [{ distance: 100000, name: "Holyhead - Dublin" }] });
     const trip = await calculateTrip({ origin: AMSTERDAM, destination: LONDON, travelers: 1, mode: "train" });
-    assert.deepEqual(trip.legs.map((l) => l.mode), ["Train", "Ferry"]);
+    assert.deepEqual(
+      trip.legs.map((l) => l.mode),
+      ["Train", "Ferry"],
+    );
     assert.match(trip.warning.text, /sea crossing/);
   });
 
@@ -213,7 +241,13 @@ describe("calculateTrip", () => {
   it("rejects invalid input instead of calculating garbage", async () => {
     await assert.rejects(calculateTrip({ origin: null, destination: ROTTERDAM, travelers: 1 }), TypeError);
     await assert.rejects(calculateTrip({ origin: AMSTERDAM, destination: ROTTERDAM, travelers: 0 }), RangeError);
-    await assert.rejects(calculateTrip({ origin: AMSTERDAM, destination: ROTTERDAM, travelers: 1, tripType: "x" }), RangeError);
-    await assert.rejects(calculateTrip({ origin: AMSTERDAM, destination: ROTTERDAM, travelers: 1, mode: "x" }), RangeError);
+    await assert.rejects(
+      calculateTrip({ origin: AMSTERDAM, destination: ROTTERDAM, travelers: 1, tripType: "x" }),
+      RangeError,
+    );
+    await assert.rejects(
+      calculateTrip({ origin: AMSTERDAM, destination: ROTTERDAM, travelers: 1, mode: "x" }),
+      RangeError,
+    );
   });
 });

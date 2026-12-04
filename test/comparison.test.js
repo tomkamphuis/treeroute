@@ -32,7 +32,10 @@ describe("scenarioTotals", () => {
     assert.deepEqual(scenarioTotals({ ...input, groundKm: null }), {});
   });
   it("applies the round-trip multiplier", () => {
-    assert.equal(scenarioTotals({ ...input, groundKm: 100, tripMultiplier: 2 }).car, scenarioTotals({ ...input, groundKm: 100 }).car * 2);
+    assert.equal(
+      scenarioTotals({ ...input, groundKm: 100, tripMultiplier: 2 }).car,
+      scenarioTotals({ ...input, groundKm: 100 }).car * 2,
+    );
   });
 });
 
@@ -56,7 +59,10 @@ describe("findGreenerAlternative", () => {
     assert.equal(alt.mode, "train");
   });
   it("returns null without a road distance", () => {
-    assert.equal(findGreenerAlternative({ ...input, primaryMode: "flight", primaryTotalKg: 500, groundKm: null }), null);
+    assert.equal(
+      findGreenerAlternative({ ...input, primaryMode: "flight", primaryTotalKg: 500, groundKm: null }),
+      null,
+    );
   });
   it("returns null for a zero or invalid primary total instead of dividing by zero", () => {
     for (const kg of [0, -1, NaN]) {
@@ -69,11 +75,17 @@ describe("buildShortTripOptions", () => {
   const base = { ...input, straightLineKm: 3 };
   it("lists walking, bus and local train for a very short trip, cheapest first", () => {
     const legs = buildShortTripOptions({ ...base, groundKm: 4 });
-    assert.deepEqual(legs.map((l) => l.mode), ["Walking / cycling", "Local train", "Bus"]);
+    assert.deepEqual(
+      legs.map((l) => l.mode),
+      ["Walking / cycling", "Local train", "Bus"],
+    );
   });
   it("drops walking beyond the walking limit", () => {
     const legs = buildShortTripOptions({ ...base, groundKm: WALK_MAX_KM + 1 });
-    assert.deepEqual(legs.map((l) => l.mode), ["Local train", "Bus"]);
+    assert.deepEqual(
+      legs.map((l) => l.mode),
+      ["Local train", "Bus"],
+    );
   });
   it("returns nothing beyond the short-trip limit", () => {
     assert.deepEqual(buildShortTripOptions({ ...base, groundKm: SHORT_TRIP_MAX_KM + 0.1 }), []);

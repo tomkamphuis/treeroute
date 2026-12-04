@@ -49,6 +49,11 @@ export function parseCsvLine(line) {
 // Parses the OurAirports CSV into [{ name, lat, lon, code }], keeping only
 // real airports with scheduled service and valid coordinates. Throws if the
 // header is missing a column we depend on (the dataset's format changed).
+/** @typedef {import("./types.js").Airport} Airport */
+/**
+ * @param {string} text
+ * @returns {Airport[]}
+ */
 export function parseAirportsCsv(text) {
   const lines = text.split(/\r?\n/);
   const col = Object.fromEntries(parseCsvLine(lines[0]).map((header, i) => [header, i]));
@@ -68,11 +73,13 @@ export function parseAirportsCsv(text) {
   return airports;
 }
 
+/** @returns {Promise<Airport[]>} */
 export async function fetchScheduledAirports() {
   const text = await fetchWithTimeout(AIRPORTS_CSV_URL, { timeoutMs: AIRPORTS_FETCH_TIMEOUT_MS, as: "text" });
   return parseAirportsCsv(text);
 }
 
+/** @type {Promise<Airport[]> | null} */
 let scheduledAirportsPromise = null;
 
 // Cached for the session — a ~13 MB dataset, not something to re-fetch on
@@ -94,7 +101,14 @@ export function resetAirportCache() {
 }
 
 // The airport closest to (lat, lon), or null for an empty list.
+/**
+ * @param {number} lat
+ * @param {number} lon
+ * @param {Airport[]} airports
+ * @returns {Airport | null}
+ */
 export function nearestAirport(lat, lon, airports) {
+  /** @type {Airport | null} */
   let nearest = null;
   let nearestKm = Infinity;
   for (const airport of airports) {
@@ -108,6 +122,11 @@ export function nearestAirport(lat, lon, airports) {
 }
 
 // Nearest scheduled-service airport, or null when the dataset can't be loaded.
+/**
+ * @param {number} lat
+ * @param {number} lon
+ * @returns {Promise<Airport | null>}
+ */
 export async function findNearestAirport(lat, lon) {
   try {
     return nearestAirport(lat, lon, await loadScheduledAirports());

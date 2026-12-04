@@ -66,7 +66,10 @@ describe("setupPlaceSearch", () => {
     assert.equal(message(), "Searching…");
     assert.equal(isOpen(), true);
     await settle();
-    assert.deepEqual(items(), PLACES.map((p) => p.label));
+    assert.deepEqual(
+      items(),
+      PLACES.map((p) => p.label),
+    );
   });
 
   it("searches with the trimmed query", async () => {
@@ -87,7 +90,9 @@ describe("setupPlaceSearch", () => {
 
   it("ignores a slow, outdated response once the user typed on", async () => {
     let release;
-    const slow = new Promise((resolve) => (release = resolve));
+    const slow = new Promise((resolve) => {
+      release = resolve;
+    });
     const { type, items } = setup({ search: (q) => (q === "Ams" ? slow : Promise.resolve([PLACES[1]])) });
     type("Ams");
     await settle(); // "Ams" search is now in flight
@@ -100,7 +105,12 @@ describe("setupPlaceSearch", () => {
 
   it("drops an in-flight response after the query is cleared", async () => {
     let release;
-    const { type, isOpen } = setup({ search: () => new Promise((resolve) => (release = resolve)) });
+    const { type, isOpen } = setup({
+      search: () =>
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+    });
     type("Amst");
     await settle();
     type("");
@@ -151,7 +161,8 @@ describe("setupPlaceSearch", () => {
 
   it("moves the highlight with the arrow keys, wrapping around", async () => {
     const { type, key, box } = setup();
-    const active = () => [...box.querySelectorAll(".suggestion-item")].findIndex((el) => el.classList.contains("active"));
+    const active = () =>
+      [...box.querySelectorAll(".suggestion-item")].findIndex((el) => el.classList.contains("active"));
     type("Amst");
     await settle();
     assert.equal(active(), -1);

@@ -20,18 +20,22 @@ export const FERRY_PLAUSIBLE_MAX_KM = 1000;
 // Eurostar trip.
 export const LOCAL_TRAIN_CAVEAT_MAX_KM = 100;
 
+/** @typedef {import("./types.js").Warning} Warning */
+
+/** @type {(text: string) => Warning} */
 const info = (text) => ({ level: "info", text: `ℹ️ ${text}` });
+/** @type {(text: string) => Warning} */
 const warning = (text) => ({ level: "warning", text: `⚠️ ${text}` });
 
 function flightWarning({ airportLookupFailed, originTransfer, destinationTransfer }) {
   if (airportLookupFailed) {
     return info(
-      "Couldn't find a specific airport near one of these places, so this uses straight-line distance between the places themselves rather than real airport-to-airport routing."
+      "Couldn't find a specific airport near one of these places, so this uses straight-line distance between the places themselves rather than real airport-to-airport routing.",
     );
   }
   if (originTransfer?.source === "estimated" || destinationTransfer?.source === "estimated") {
     return info(
-      "Couldn't reach the routing service for the airport transfer, so that leg's distance is estimated from straight-line distance rather than an actual route."
+      "Couldn't reach the routing service for the airport transfer, so that leg's distance is estimated from straight-line distance rather than an actual route.",
     );
   }
   return null;
@@ -41,19 +45,19 @@ function ferryWarning({ straightLineKm }) {
   if (straightLineKm > FERRY_PLAUSIBLE_MAX_KM) {
     return warning(
       `${straightLineKm.toFixed(
-        0
-      )} km is far beyond any real single ferry crossing — there's almost certainly no direct ferry service between these places. Treat this as illustrative only, not a real itinerary.`
+        0,
+      )} km is far beyond any real single ferry crossing — there's almost certainly no direct ferry service between these places. Treat this as illustrative only, not a real itinerary.`,
     );
   }
   return info(
-    "This assumes a direct ferry crossing exists between these places. The app can't verify real ferry routes or port access — only use Ferry mode for a crossing you already know operates."
+    "This assumes a direct ferry crossing exists between these places. The app can't verify real ferry routes or port access — only use Ferry mode for a crossing you already know operates.",
   );
 }
 
 function groundWarning({ mode, groundKm, groundSource, straightLineKm, hasFerryCrossing }) {
   if (groundSource === "no-route") {
     return warning(
-      "No drivable (or ferry) route was found between these places — this falls back to straight-line distance and should be treated as illustrative only."
+      "No drivable (or ferry) route was found between these places — this falls back to straight-line distance and should be treated as illustrative only.",
     );
   }
   // The distance the legs were actually costed on: the routed/estimated road
@@ -64,14 +68,14 @@ function groundWarning({ mode, groundKm, groundSource, straightLineKm, hasFerryC
     return warning(
       `${usedKm.toFixed(0)} km in one go isn't a realistic direct ${
         mode === "car" ? "car trip" : "train journey"
-      } — treat this as an illustrative estimate only.`
+      } — treat this as an illustrative estimate only.`,
     );
   }
   if (groundSource === "estimated") {
     return info(
       `Couldn't reach the routing service, so the road distance (${usedKm.toFixed(
-        0
-      )} km) is estimated from straight-line distance rather than an actual route.`
+        0,
+      )} km) is estimated from straight-line distance rather than an actual route.`,
     );
   }
   if (mode !== "train") return null;
@@ -81,7 +85,7 @@ function groundWarning({ mode, groundKm, groundSource, straightLineKm, hasFerryC
   // hop) would be actively misleading here.
   if (hasFerryCrossing) {
     return info(
-      "This route needs a real sea crossing — not a single direct train. The Ferry leg below covers that crossing; the rail portions assume a station and service exist along the way."
+      "This route needs a real sea crossing — not a single direct train. The Ferry leg below covers that crossing; the rail portions assume a station and service exist along the way.",
     );
   }
   // There's no rail-network API behind this — road distance stands in for
@@ -89,7 +93,7 @@ function groundWarning({ mode, groundKm, groundSource, straightLineKm, hasFerryC
   // connects these two specific places. Only shown for a short, local hop.
   if (groundKm != null && groundKm <= LOCAL_TRAIN_CAVEAT_MAX_KM) {
     return info(
-      "Rail distance is approximated from the road route — the app can't confirm a station or a direct line actually connects these two places, especially for a short, local hop."
+      "Rail distance is approximated from the road route — the app can't confirm a station or a direct line actually connects these two places, especially for a short, local hop.",
     );
   }
   return null;

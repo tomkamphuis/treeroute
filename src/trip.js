@@ -22,6 +22,15 @@ import { feasibilityWarning } from "./warnings.js";
 // Trip-shape thresholds for Auto mode: below this, go by car; below the
 // next one, by train; beyond that, fly (with short car legs to/from each
 // city's own airport).
+/** @typedef {import("./types.js").TripInput} TripInput */
+/** @typedef {import("./types.js").Trip} Trip */
+/** @typedef {import("./types.js").Place} Place */
+/** @typedef {import("./types.js").Airport} Airport */
+/** @typedef {import("./types.js").Leg} Leg */
+/** @typedef {import("./types.js").GroundInfo} GroundInfo */
+/** @typedef {import("./types.js").CarFuelInfo} CarFuelInfo */
+/** @typedef {import("./types.js").Point} Point */
+
 export const CAR_DIRECT_MAX_KM = 300;
 export const TRAIN_DIRECT_MAX_KM = 1000;
 export const MODES = ["car", "train", "ferry", "flight"];
@@ -63,8 +72,27 @@ export function pointToPointDistance(pointA, pointB) {
   return resolveGroundDistance(pointA, pointB, distanceBetween(pointA, pointB));
 }
 
+/**
+ * The legs of a trip, plus the airport details a flight adds (null for
+ * ground modes).
+ * @typedef {object} FlightLegs
+ * @property {Leg[]} legs
+ * @property {GroundInfo | null} originTransfer
+ * @property {GroundInfo | null} destinationTransfer
+ * @property {boolean} airportLookupFailed
+ * @property {Airport | null} originAirport
+ * @property {Airport | null} destinationAirport
+ */
+
 // Flight between the nearest real airports, with car legs to and from them.
 // Falls back to a direct city-to-city flight when an airport can't be found.
+/**
+ * @param {Point} origin
+ * @param {Point} destination
+ * @param {number} travelers
+ * @param {CarFuelInfo} carFuelInfo
+ * @returns {Promise<FlightLegs>}
+ */
 export async function buildFlightLegs(origin, destination, travelers, carFuelInfo) {
   const [originAirport, destinationAirport] = await Promise.all([
     findNearestAirport(origin.lat, origin.lon),
@@ -118,21 +146,30 @@ export async function buildTripLegs({
   tripMultiplier,
 }) {
   const primaryMode = resolvePrimaryMode(modeOverride, groundInfo.km);
-  let result = { originTransfer: null, destinationTransfer: null, airportLookupFailed: false, originAirport: null, destinationAirport: null };
-
+  /** @type {FlightLegs} */
+  let result;
   if (primaryMode === "flight") {
     result = await buildFlightLegs(origin, destination, travelers, carFuelInfo);
-  } else if (primaryMode === "ferry") {
-    result.legs = [ferryLeg(straightLineKm * FERRY_DETOUR_FACTOR, travelers, "car")];
   } else {
-    result.legs = groundModeLegs({
-      groundInfo,
-      straightLineKm,
-      travelers,
-      mode: primaryMode,
-      carFuelInfo,
-      isInternationalTrain: isInternationalTrip(origin, destination),
-    });
+    const legs =
+      primaryMode === "ferry"
+        ? [ferryLeg(straightLineKm * FERRY_DETOUR_FACTOR, travelers, "car")]
+        : groundModeLegs({
+            groundInfo,
+            straightLineKm,
+            travelers,
+            mode: primaryMode,
+            carFuelInfo,
+            isInternationalTrain: isInternationalTrip(origin, destination),
+          });
+    result = {
+      legs,
+      originTransfer: null,
+      destinationTransfer: null,
+      airportLookupFailed: false,
+      originAirport: null,
+      destinationAirport: null,
+    };
   }
 
   return { ...result, primaryMode, legs: result.legs.map((leg) => applyTripMultiplier(leg, tripMultiplier)) };
@@ -140,6 +177,10 @@ export async function buildTripLegs({
 
 // Validates what the user entered. Returns an error message, or null when
 // the input can be calculated.
+/**
+ * @param {Pick<TripInput, "origin" | "destination" | "travelers">} input
+ * @returns {string | null}
+ */
 export function validateTripInput({ origin, destination, travelers }) {
   if (!origin) return "Please pick an origin from the search suggestions.";
   if (!destination) return "Please pick a destination from the search suggestions.";
@@ -152,6 +193,10 @@ export function validateTripInput({ origin, destination, travelers }) {
 
 // Runs the full calculation for one trip. Throws on invalid input (callers
 // should run validateTripInput first to show a friendly message).
+/**
+ * @param {TripInput} input
+ * @returns {Promise<Trip>}
+ */
 export async function calculateTrip({ origin, destination, travelers, mode = "auto", carFuel, tripType = "oneway" }) {
   assertCoordinates(origin, "origin");
   assertCoordinates(destination, "destination");

@@ -1,8 +1,8 @@
-name: Tests, Evals and Deploy
+name: Checks and Deploy
 
-# Unit tests and evals run on every pull request into main, so a change can
-# only be merged once both pass (main is protected and requires the
-# "unit-tests" and "evals" checks). Main is therefore always releasable:
+# Lint, unit tests and evals run on every pull request into main, so a
+# change can only be merged once all pass (main is protected and requires
+# the "lint", "unit-tests" and "evals" checks). Main is therefore always releasable:
 # every push to main runs both again and deploys to GitHub Pages.
 on:
   pull_request:
@@ -15,6 +15,23 @@ permissions:
   contents: read
 
 jobs:
+  # Static analysis: ESLint + Prettier, and TypeScript checking the JSDoc
+  # types (no build step; the browser still runs the plain .js files).
+  lint:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: lint-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+
   # Fast, offline unit tests of every function in src/, with a coverage gate
   # (see the "test" script in package.json for the thresholds).
   unit-tests:
@@ -55,7 +72,7 @@ jobs:
   # the artifact up before it was listed and failed with "No artifacts named
   # github-pages were found".
   build:
-    needs: [unit-tests, evals]
+    needs: [lint, unit-tests, evals]
     # Pull requests only run the checks; only main is ever deployed.
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest

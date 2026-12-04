@@ -9,6 +9,20 @@ import { describeAlternative, describeTripSummary, legsIncludeCar, modeMayUseCar
 import { TREE_HORIZON_YEARS, computeTreeCompensation } from "./trees.js";
 import { calculateTrip, validateTripInput } from "./trip.js";
 
+/** @typedef {import("./types.js").Trip} Trip */
+/** @typedef {import("./types.js").Leg} Leg */
+/** @typedef {import("./types.js").GlobeData} GlobeData */
+/** @typedef {import("./types.js").TripInput} TripInput */
+/** @typedef {import("./types.js").Place} Place */
+/** @typedef {import("./types.js").Warning} Warning */
+
+/**
+ * @typedef {object} AppDeps
+ * @property {(input: TripInput) => Promise<Trip>} [calculate]
+ * @property {(data: GlobeData) => void} [plot]
+ * @property {(query: string) => Promise<Place[]>} [search]
+ */
+
 const ELEMENT_IDS = {
   form: "tripForm",
   originInput: "originInput",
@@ -34,8 +48,12 @@ const ELEMENT_IDS = {
 };
 
 // Looks up every element the app needs; throws naming any that are missing.
+/**
+ * @param {Document} doc
+ * @returns {{ [K in keyof typeof ELEMENT_IDS]: any }}
+ */
 export function getElements(doc) {
-  const ui = {};
+  const ui = /** @type {{ [K in keyof typeof ELEMENT_IDS]: any }} */ ({});
   const missing = [];
   for (const [key, id] of Object.entries(ELEMENT_IDS)) {
     ui[key] = doc.getElementById(id);
@@ -55,6 +73,10 @@ export function hideError(ui) {
   ui.errorBox.hidden = true;
 }
 
+/**
+ * @param {HTMLElement} element
+ * @param {Warning | null} warning
+ */
 export function setWarning(element, warning) {
   if (!warning) {
     element.hidden = true;
@@ -74,6 +96,10 @@ function div(doc, className, text) {
 
 // One itinerary row. Text goes in via textContent: leg labels can contain
 // names from external datasets (e.g. airport names).
+/**
+ * @param {Document} doc
+ * @param {Leg} leg
+ */
 export function createLegItem(doc, leg) {
   const info = div(doc, "leg-info");
   info.append(div(doc, "leg-mode", leg.mode), div(doc, "leg-detail", leg.detail));
@@ -98,7 +124,7 @@ export function treeAbsorbText(result) {
     const { trees, years } = result;
     return {
       lead: `🌳 Plant ${trees} tree${trees > 1 ? "s" : ""} today and this trip is absorbed in about ${formatAbsorbYears(
-        years.mid
+        years.mid,
       )} years`,
       range: `(${formatAbsorbYears(years.favourable)}–${formatAbsorbYears(years.unfavourable)})`,
       tail: ".",
@@ -145,12 +171,12 @@ export function renderTreeCompensation(container, kgCo2e, isPerPerson) {
     " ",
     span(
       "tree-range",
-      `(${formatTreeMagnitude(result.treeYears.favourable)}–${formatTreeMagnitude(result.treeYears.unfavourable)})`
+      `(${formatTreeMagnitude(result.treeYears.favourable)}–${formatTreeMagnitude(result.treeYears.unfavourable)})`,
     ),
     " ",
     span("tree-basis", isPerPerson ? "per person" : "total"),
     " ",
-    tip
+    tip,
   );
 
   const absorb = treeAbsorbText(result);
@@ -179,6 +205,11 @@ export function setCarFuelVisibility(ui, hasCar) {
   ui.carFuelField.hidden = !hasCar;
 }
 
+/**
+ * @param {ReturnType<typeof getElements>} ui
+ * @param {Trip} trip
+ * @param {((data: GlobeData) => void) | undefined} plot
+ */
 export function renderResults(ui, trip, plot) {
   setWarning(ui.resultsWarning, trip.warning);
   ui.resultsSummary.textContent = describeTripSummary(trip);
@@ -202,6 +233,10 @@ export function renderResults(ui, trip, plot) {
   }
 }
 
+/**
+ * @param {ReturnType<typeof getElements>} ui
+ * @returns {TripInput}
+ */
 export function readTripInput(ui) {
   return {
     origin: ui.originInput.selectedPlace,
@@ -215,6 +250,11 @@ export function readTripInput(ui) {
 
 // Validates, calculates and renders one submission. Resolves to the
 // calculated trip, or null when it was rejected or failed.
+/**
+ * @param {ReturnType<typeof getElements>} ui
+ * @param {AppDeps} [deps]
+ * @returns {Promise<Trip | null>}
+ */
 export async function handleSubmit(ui, { calculate = calculateTrip, plot } = {}) {
   hideError(ui);
   const input = readTripInput(ui);
@@ -224,9 +264,10 @@ export async function handleSubmit(ui, { calculate = calculateTrip, plot } = {})
     return null;
   }
 
-  const originalBtnText = ui.calculateBtn.textContent;
-  ui.calculateBtn.disabled = true;
-  ui.calculateBtn.textContent = "Calculating…";
+  const button = ui.calculateBtn;
+  const originalBtnText = button.textContent;
+  button.disabled = true;
+  button.textContent = "Calculating…";
   let trip;
   try {
     trip = await calculate(input);
@@ -235,8 +276,8 @@ export async function handleSubmit(ui, { calculate = calculateTrip, plot } = {})
     showError(ui, "Something went wrong while calculating this trip. Please try again.");
     return null;
   } finally {
-    ui.calculateBtn.disabled = false;
-    ui.calculateBtn.textContent = originalBtnText;
+    button.disabled = false;
+    button.textContent = originalBtnText;
   }
 
   renderResults(ui, trip, plot);
@@ -244,6 +285,10 @@ export async function handleSubmit(ui, { calculate = calculateTrip, plot } = {})
 }
 
 // Wires the whole page. Returns the element map (handy for tests).
+/**
+ * @param {Document} doc
+ * @param {AppDeps} [deps]
+ */
 export function initApp(doc, { calculate, plot, search } = {}) {
   const ui = getElements(doc);
   setupPlaceSearch(ui.originInput, ui.originSuggestions, { search });

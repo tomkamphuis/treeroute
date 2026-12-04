@@ -25,7 +25,13 @@ function page() {
   return { window, doc: window.document, ui: getElements(window.document) };
 }
 
-const CAR_LEG = { icon: "🚗", mode: "Car", distanceKm: 78, detail: "0.190 kg CO2e/vehicle-km × 78 km × 1 car", totalKg: 14.82 };
+const CAR_LEG = {
+  icon: "🚗",
+  mode: "Car",
+  distanceKm: 78,
+  detail: "0.190 kg CO2e/vehicle-km × 78 km × 1 car",
+  totalKg: 14.82,
+};
 const FLIGHT_LEG = { icon: "✈️", mode: "Flight", distanceKm: 380, detail: "flight detail", totalKg: 96, nonCo2Kg: 28 };
 
 function sampleTrip(overrides = {}) {
@@ -113,7 +119,10 @@ describe("createLegItem", () => {
   });
   it("adds the non-CO2 line for a flight", () => {
     const { doc } = page();
-    assert.equal(createLegItem(doc, FLIGHT_LEG).querySelector(".leg-sub").textContent, "of which 28 kg CO2e are non-CO2 effects (contrails, NOx)");
+    assert.equal(
+      createLegItem(doc, FLIGHT_LEG).querySelector(".leg-sub").textContent,
+      "of which 28 kg CO2e are non-CO2 effects (contrails, NOx)",
+    );
   });
   it("renders external names as text, never as HTML", () => {
     const { doc } = page();
@@ -164,7 +173,10 @@ describe("renderTreeCompensation", () => {
     assert.equal(ui.resultsNote.querySelector("strong").textContent, "9.8 tree-years");
     assert.equal(ui.resultsNote.querySelector(".tree-basis").textContent, "per person");
     assert.equal(ui.resultsNote.querySelector(".info-tip").tabIndex, 0);
-    assert.match(ui.resultsNote.querySelector(".tree-absorb-line").textContent, /^🌳 Plant 1 tree today .* about 14 years \(7–30\+\)\.$/);
+    assert.match(
+      ui.resultsNote.querySelector(".tree-absorb-line").textContent,
+      /^🌳 Plant 1 tree today .* about 14 years \(7–30\+\)\.$/,
+    );
   });
   it('labels a whole-trip figure as "total"', () => {
     const { ui } = page();
@@ -209,7 +221,10 @@ describe("renderResults", () => {
     const plotted = [];
     renderResults(ui, sampleTrip(), (data) => plotted.push(data));
     assert.equal(ui.results.hidden, false);
-    assert.match(ui.resultsSummary.textContent, /^Amsterdam.* → Rotterdam.* · 1 traveler · 78 km by road \(57 km direct\) · one-way$/);
+    assert.match(
+      ui.resultsSummary.textContent,
+      /^Amsterdam.* → Rotterdam.* · 1 traveler · 78 km by road \(57 km direct\) · one-way$/,
+    );
     assert.equal(ui.legsList.children.length, 1);
     assert.equal(ui.shortTripOptions.hidden, true);
     assert.equal(ui.resultsWarning.hidden, true);
@@ -227,7 +242,7 @@ describe("renderResults", () => {
         warning: { level: "warning", text: "⚠️ careful" },
         shortTripLegs: [{ ...CAR_LEG, mode: "Bus" }],
         alternative: { mode: "train", totalKg: 3, savingsPct: 0.8 },
-      })
+      }),
     );
     assert.equal(ui.resultsWarning.textContent, "⚠️ careful");
     assert.equal(ui.shortTripOptions.hidden, false);
@@ -343,7 +358,11 @@ describe("initApp", () => {
   it("wires the form submit to the calculation", async () => {
     const { window, doc } = page();
     const plotted = [];
-    const ui = initApp(doc, { calculate: async () => sampleTrip(), plot: (d) => plotted.push(d), search: async () => [] });
+    const ui = initApp(doc, {
+      calculate: async () => sampleTrip(),
+      plot: (d) => plotted.push(d),
+      search: async () => [],
+    });
     ui.originInput.selectedPlace = AMSTERDAM;
     ui.destinationInput.selectedPlace = ROTTERDAM;
     const event = new window.Event("submit", { cancelable: true });
@@ -357,7 +376,13 @@ describe("initApp", () => {
   it("hides the car fuel field for train and ferry", () => {
     const { window, doc } = page();
     const ui = initApp(doc, { search: async () => [] });
-    for (const [mode, hidden] of [["train", true], ["ferry", true], ["car", false], ["flight", false], ["auto", false]]) {
+    for (const [mode, hidden] of [
+      ["train", true],
+      ["ferry", true],
+      ["car", false],
+      ["flight", false],
+      ["auto", false],
+    ]) {
       ui.modeSelect.value = mode;
       ui.modeSelect.dispatchEvent(new window.Event("change"));
       assert.equal(ui.carFuelField.hidden, hidden, mode);

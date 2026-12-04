@@ -21,6 +21,17 @@ function arcBetween(start, end, color) {
   return { startLat: start.lat, startLng: start.lng, endLat: end.lat, endLng: end.lng, color };
 }
 
+/** @typedef {import("./types.js").Place} Place */
+/** @typedef {import("./types.js").Airport} Airport */
+/** @typedef {import("./types.js").GlobeData} GlobeData */
+/**
+ * @param {Place} origin
+ * @param {Place} destination
+ * @param {string} primaryMode
+ * @param {Airport | null} [originAirport]
+ * @param {Airport | null} [destinationAirport]
+ * @returns {GlobeData}
+ */
 export function buildGlobeData(origin, destination, primaryMode, originAirport, destinationAirport) {
   const originPoint = toPoint(origin, GLOBE_COLORS.origin, origin.label);
   const destinationPoint = toPoint(destination, GLOBE_COLORS.destination, destination.label);

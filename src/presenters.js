@@ -35,7 +35,7 @@ export function describeAlternative(alternative, primaryMode, totalKg) {
   return `💡 ${MODE_LABELS[alternative.mode]} instead of ${MODE_LABELS[
     primaryMode
   ].toLowerCase()} would cut this trip's footprint by about ${pct}% (${formatKg(
-    alternative.totalKg
+    alternative.totalKg,
   )} instead of ${formatKg(totalKg)}).`;
 }
 

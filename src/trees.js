@@ -27,15 +27,31 @@ export function yearsToAbsorb(kgCo2e, trees, k, s) {
   return kgCo2e / (trees * k * s);
 }
 
+/**
+ * @typedef {{ favourable: number, mid: number, unfavourable: number }} Range
+ * @typedef {{ mode: "fixed", trees: number, years: Range, treeYears: Range }
+ *   | { mode: "horizon", trees: Range, treeYears: Range }} TreeCompensation
+ */
+
 // { mid, favourable, unfavourable } from a function of (k, s).
+/**
+ * @param {(k: number, s: number) => number} fn
+ * @returns {Range}
+ */
 function range(fn) {
-  return Object.fromEntries(SCENARIOS.map((key) => [key, fn(TREE_UPTAKE_KG_PER_YEAR[key], TREE_SURVIVAL_RATE[key])]));
+  return /** @type {Range} */ (
+    Object.fromEntries(SCENARIOS.map((key) => [key, fn(TREE_UPTAKE_KG_PER_YEAR[key], TREE_SURVIVAL_RATE[key])]))
+  );
 }
 
 // Decides which of the display's three cases applies (1 tree, 10 trees, or
 // "how many trees for the 30-year horizon") and returns everything needed
 // to render it — or null below COMPENSATION_MIN_KG, where the figure would
 // round to under 1 tree-year and isn't worth showing at all.
+/**
+ * @param {number} kgCo2e
+ * @returns {TreeCompensation | null}
+ */
 export function computeTreeCompensation(kgCo2e) {
   assertNonNegativeNumber(kgCo2e, "kgCo2e");
   if (kgCo2e < COMPENSATION_MIN_KG) return null;

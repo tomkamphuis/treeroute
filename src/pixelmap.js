@@ -14,8 +14,13 @@ export const EARTH_TEXTURE_URL = "https://unpkg.com/three-globe/example/img/eart
 export const MAP_BACKGROUND = "#06101d";
 const MAX_DEVICE_PIXEL_RATIO = 2;
 
+/** @typedef {import("./types.js").GlobeData} GlobeData */
+/** @typedef {{ dx: number, dy: number, drawW: number, drawH: number }} Rect */
+/** @typedef {{ x: number, y: number }} XY */
+
 // Where a sample image lands when scaled to fit inside a canvas the way CSS
 // background-size:contain would — never cropped, centered.
+/** @returns {Rect} */
 export function containRect(canvasWidth, canvasHeight, imageWidth, imageHeight) {
   const scale = Math.min(canvasWidth / imageWidth, canvasHeight / imageHeight);
   const drawW = imageWidth * scale;
@@ -24,8 +29,13 @@ export function containRect(canvasWidth, canvasHeight, imageWidth, imageHeight) 
 }
 
 // Equirectangular projection of a lat/lng onto a draw rect.
+/**
+ * @param {number} lat
+ * @param {number} lng
+ * @param {Rect} rect
+ * @returns {XY}
+ */
 export function project(lat, lng, rect) {
-  if (!rect) return null;
   return {
     x: rect.dx + ((lng + 180) / 360) * rect.drawW,
     y: rect.dy + ((90 - lat) / 180) * rect.drawH,
@@ -56,12 +66,23 @@ export function trailPoints(a, b, spacing) {
 
 // Renders onto the given map + route canvases inside `embed`. Returns the
 // functions the page needs; nothing is drawn until resize() is called.
+/**
+ * @param {object} elements
+ * @param {HTMLElement} elements.embed
+ * @param {HTMLCanvasElement} elements.mapCanvas
+ * @param {HTMLCanvasElement} elements.routeCanvas
+ * @param {Window & typeof globalThis} [elements.win]
+ */
 export function createPixelMap({ embed, mapCanvas, routeCanvas, win = globalThis.window }) {
-  if (!embed || !mapCanvas || !routeCanvas) throw new TypeError("createPixelMap needs embed, mapCanvas and routeCanvas");
-  const mapCtx = mapCanvas.getContext("2d");
-  const routeCtx = routeCanvas.getContext("2d");
+  if (!embed || !mapCanvas || !routeCanvas)
+    throw new TypeError("createPixelMap needs embed, mapCanvas and routeCanvas");
+  const mapCtx = /** @type {CanvasRenderingContext2D} */ (mapCanvas.getContext("2d"));
+  const routeCtx = /** @type {CanvasRenderingContext2D} */ (routeCanvas.getContext("2d"));
+  /** @type {HTMLCanvasElement | null} */
   let sampleCanvas = null; // low-res offscreen canvas holding the downsampled map
+  /** @type {Rect | null} */
   let drawRect = null; // where that sample lands on the full-size canvas
+  /** @type {GlobeData | null} */
   let lastPlot = null; // last plotted { points, arcs }, so a resize can redraw it
 
   function drawMap() {
@@ -69,26 +90,34 @@ export function createPixelMap({ embed, mapCanvas, routeCanvas, win = globalThis
     mapCtx.fillStyle = MAP_BACKGROUND;
     mapCtx.fillRect(0, 0, mapCanvas.width, mapCanvas.height);
     if (!sampleCanvas) return;
-    drawRect = containRect(mapCanvas.width, mapCanvas.height, sampleCanvas.width, sampleCanvas.height);
-    mapCtx.drawImage(sampleCanvas, drawRect.dx, drawRect.dy, drawRect.drawW, drawRect.drawH);
+    const rect = containRect(mapCanvas.width, mapCanvas.height, sampleCanvas.width, sampleCanvas.height);
+    mapCtx.drawImage(sampleCanvas, rect.dx, rect.dy, rect.drawW, rect.drawH);
+    drawRect = rect;
   }
 
+  /** @param {GlobeData} data */
   function drawRoute({ points, arcs }) {
     routeCtx.clearRect(0, 0, routeCanvas.width, routeCanvas.height);
-    if (!points.length || !drawRect || !embed.clientWidth) return;
+    const rect = drawRect;
+    if (!points.length || !rect || !embed.clientWidth) return;
 
     const dpr = routeCanvas.width / embed.clientWidth;
     const pixelSize = Math.max(3, Math.round(3 * dpr));
     const drawPixel = ({ x, y }, color) => {
       routeCtx.fillStyle = color;
-      routeCtx.fillRect(snapToGrid(x, pixelSize) - pixelSize / 2, snapToGrid(y, pixelSize) - pixelSize / 2, pixelSize, pixelSize);
+      routeCtx.fillRect(
+        snapToGrid(x, pixelSize) - pixelSize / 2,
+        snapToGrid(y, pixelSize) - pixelSize / 2,
+        pixelSize,
+        pixelSize,
+      );
     };
 
     // A dotted, blocky trail between each arc's endpoints — deliberately a
     // straight line in map space, matching the chunky style.
     for (const arc of arcs) {
-      const a = project(arc.startLat, arc.startLng, drawRect);
-      const b = project(arc.endLat, arc.endLng, drawRect);
+      const a = project(arc.startLat, arc.startLng, rect);
+      const b = project(arc.endLat, arc.endLng, rect);
       const end = { x: shortestEndX(a.x, b.x, routeCanvas.width), y: b.y };
       for (const point of trailPoints(a, end, pixelSize * 1.6)) drawPixel(point, arc.color);
     }
@@ -97,7 +126,7 @@ export function createPixelMap({ embed, mapCanvas, routeCanvas, win = globalThis
     routeCtx.font = `${Math.max(10, pixelSize * 3)}px "Segoe UI", sans-serif`;
     routeCtx.textAlign = "center";
     points.forEach((point, i) => {
-      const p = project(point.lat, point.lng, drawRect);
+      const p = project(point.lat, point.lng, rect);
       routeCtx.fillStyle = point.color;
       routeCtx.fillRect(p.x - markerSize / 2, p.y - markerSize / 2, markerSize, markerSize);
       routeCtx.strokeStyle = "rgba(2, 6, 23, 0.85)";
@@ -138,14 +167,15 @@ export function createPixelMap({ embed, mapCanvas, routeCanvas, win = globalThis
   }
 
   // Downsamples a loaded earth image into the low-res sample canvas.
+  /** @param {CanvasImageSource} image */
   function setTexture(image) {
-    const doc = mapCanvas.ownerDocument;
-    sampleCanvas = doc.createElement("canvas");
-    sampleCanvas.width = MAP_PIXEL_COLS;
-    sampleCanvas.height = MAP_PIXEL_ROWS;
-    const sampleCtx = sampleCanvas.getContext("2d");
+    const sample = mapCanvas.ownerDocument.createElement("canvas");
+    sample.width = MAP_PIXEL_COLS;
+    sample.height = MAP_PIXEL_ROWS;
+    const sampleCtx = /** @type {CanvasRenderingContext2D} */ (sample.getContext("2d"));
     sampleCtx.imageSmoothingEnabled = true; // smooth averaging while downsampling
     sampleCtx.drawImage(image, 0, 0, MAP_PIXEL_COLS, MAP_PIXEL_ROWS);
+    sampleCanvas = sample;
     redraw();
   }
 
@@ -159,6 +189,7 @@ export function createPixelMap({ embed, mapCanvas, routeCanvas, win = globalThis
     return image;
   }
 
+  /** @param {GlobeData} data */
   function plotItinerary(data) {
     lastPlot = data;
     drawRoute(data);

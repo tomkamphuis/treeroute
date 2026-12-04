@@ -86,7 +86,14 @@ export function osrmRoute(distanceM, ferrySteps = []) {
     routes: [
       {
         distance: distanceM,
-        legs: [{ steps: [{ mode: "driving", distance: distanceM, name: "A1" }, ...ferrySteps.map((s) => ({ mode: "ferry", ...s }))] }],
+        legs: [
+          {
+            steps: [
+              { mode: "driving", distance: distanceM, name: "A1" },
+              ...ferrySteps.map((s) => ({ mode: "ferry", ...s })),
+            ],
+          },
+        ],
       },
     ],
   };
@@ -107,13 +114,14 @@ export const AIRPORTS_CSV = [
 // an unexpected request and fails the test.
 export function stubServices(
   t,
-  { routeKm = 100, route, routeStatus = 200, ferrySteps = [], airportsStatus = 200, places = [] } = {}
+  { routeKm = 100, route, routeStatus = 200, ferrySteps = [], airportsStatus = 200, places = [] } = {},
 ) {
   return stubFetch(t, (url) => {
     if (url.startsWith("https://router.project-osrm.org/")) {
       return { status: routeStatus, json: route ?? osrmRoute(routeKm * 1000, ferrySteps) };
     }
-    if (url.startsWith("https://davidmegginson.github.io/ourairports-data/")) return { status: airportsStatus, text: AIRPORTS_CSV };
+    if (url.startsWith("https://davidmegginson.github.io/ourairports-data/"))
+      return { status: airportsStatus, text: AIRPORTS_CSV };
     if (url.startsWith("https://photon.komoot.io/")) return { json: { type: "FeatureCollection", features: places } };
     throw new Error(`unexpected request: ${url}`);
   });

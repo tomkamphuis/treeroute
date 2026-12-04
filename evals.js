@@ -60,7 +60,8 @@ const SCENARIOS = [
     async run() {
       const ctx = await runTrip("Amsterdam, Netherlands", "London, United Kingdom", { mode: "car" });
       const ferryLeg = ctx.legs.find((l) => l.mode === "Ferry");
-      if (!ferryLeg) return fail(`expected a Ferry leg for a driver, got modes [${ctx.legs.map((l) => l.mode).join(", ")}]`);
+      if (!ferryLeg)
+        return fail(`expected a Ferry leg for a driver, got modes [${ctx.legs.map((l) => l.mode).join(", ")}]`);
       if (!ferryLeg.detail.includes("passenger with car"))
         return fail(`expected a "passenger with car" ferry leg, got: ${ferryLeg.detail}`);
       return pass(`car + shuttle ferry (${ferryLeg.distanceKm.toFixed(0)} km)`);
@@ -87,9 +88,11 @@ const SCENARIOS = [
       if (ctx.primaryMode !== "car") return fail(`expected mode "car", got "${ctx.primaryMode}"`);
       const leg = ctx.legs[0];
       if (leg.distanceKm < ctx.straightLineKm + 5)
-        return fail(`road distance (${leg.distanceKm.toFixed(0)} km) looks like straight-line (${ctx.straightLineKm.toFixed(
-          0
-        )} km), not a real route`);
+        return fail(
+          `road distance (${leg.distanceKm.toFixed(0)} km) looks like straight-line (${ctx.straightLineKm.toFixed(
+            0,
+          )} km), not a real route`,
+        );
       return pass(`${leg.distanceKm.toFixed(0)} km road vs ${ctx.straightLineKm.toFixed(0)} km direct`);
     },
   },
@@ -103,7 +106,8 @@ const SCENARIOS = [
       if (ctx.airportLookupFailed) return fail("airport lookup failed entirely");
       const transferLeg = ctx.legs.find((l) => l.mode.startsWith("Car to"));
       if (!transferLeg) return fail("no airport-transfer leg found");
-      if (/salland/i.test(transferLeg.mode)) return fail(`resolved a known-bad non-commercial airfield: ${transferLeg.mode}`);
+      if (/salland/i.test(transferLeg.mode))
+        return fail(`resolved a known-bad non-commercial airfield: ${transferLeg.mode}`);
       return pass(`routes via: ${transferLeg.mode.replace("Car to ", "")}`);
     },
   },
@@ -125,22 +129,29 @@ const SCENARIOS = [
       const roundTrip = await runTrip("Rotterdam, Netherlands", "Antwerp, Belgium", { mode: "car", tripType: "round" });
       const ratio = roundTrip.totalKg / oneWay.totalKg;
       if (Math.abs(ratio - 2) > 0.01)
-        return fail(`round trip (${roundTrip.totalKg.toFixed(1)} kg) isn't 2x one-way (${oneWay.totalKg.toFixed(1)} kg)`);
+        return fail(
+          `round trip (${roundTrip.totalKg.toFixed(1)} kg) isn't 2x one-way (${oneWay.totalKg.toFixed(1)} kg)`,
+        );
       return pass(`${oneWay.totalKg.toFixed(1)} kg one-way → ${roundTrip.totalKg.toFixed(1)} kg round trip`);
     },
   },
   {
     id: "train-across-sea-gets-accurate-caveat",
     description:
-      "Reported bug: Wierden → Dublin (manual Train) showed the generic \"can't confirm a direct line, especially for a short, local hop\" caveat, implying a plain train ride — but Ireland has no rail link at all, only a real ferry crossing (via the UK). The caveat must reflect that, not the local-hop wording.",
+      'Reported bug: Wierden → Dublin (manual Train) showed the generic "can\'t confirm a direct line, especially for a short, local hop" caveat, implying a plain train ride — but Ireland has no rail link at all, only a real ferry crossing (via the UK). The caveat must reflect that, not the local-hop wording.',
     async run() {
       const ctx = await runTrip("Wierden, Netherlands", "Dublin, Ireland", { mode: "train" });
       if (ctx.primaryMode !== "train") return fail(`expected mode "train", got "${ctx.primaryMode}"`);
       const ferryLeg = ctx.legs.find((l) => l.mode === "Ferry");
-      if (!ferryLeg) return fail(`expected a real Ferry leg for the Irish Sea crossing, got modes [${ctx.legs.map((l) => l.mode).join(", ")}]`);
+      if (!ferryLeg)
+        return fail(
+          `expected a real Ferry leg for the Irish Sea crossing, got modes [${ctx.legs.map((l) => l.mode).join(", ")}]`,
+        );
       if (!ctx.warning) return fail("expected a caveat explaining the sea crossing, got none");
       if (/local hop/i.test(ctx.warning.text))
-        return fail(`got the misleading short-local-hop caveat for a route that needs a real ferry crossing: "${ctx.warning.text}"`);
+        return fail(
+          `got the misleading short-local-hop caveat for a route that needs a real ferry crossing: "${ctx.warning.text}"`,
+        );
       if (!/sea crossing|ferry/i.test(ctx.warning.text))
         return fail(`caveat shown but doesn't mention the sea crossing: "${ctx.warning.text}"`);
       return pass(`ferry leg (${ferryLeg.distanceKm.toFixed(0)} km) + caveat: "${ctx.warning.text}"`);
@@ -148,7 +159,8 @@ const SCENARIOS = [
   },
   {
     id: "implausible-ferry-is-flagged",
-    description: "Wierden → Barcelona by Ferry is a geographic impossibility and must be flagged, not silently computed.",
+    description:
+      "Wierden → Barcelona by Ferry is a geographic impossibility and must be flagged, not silently computed.",
     async run() {
       const ctx = await runTrip("Wierden, Netherlands", "Barcelona, Spain", { mode: "ferry" });
       if (!ctx.warning || ctx.warning.level !== "warning")
@@ -215,18 +227,21 @@ const SCENARIOS = [
       if (!result) return fail("expected a result, got null");
       if (result.mode !== "horizon") return fail(`expected the horizon case, got mode=${result.mode}`);
       if (result.trees.mid !== 31 || result.trees.favourable !== 17 || result.trees.unfavourable !== 105)
-        return fail(`expected 31 trees (17–105), got ${result.trees.mid} (${result.trees.favourable}–${result.trees.unfavourable})`);
+        return fail(
+          `expected 31 trees (17–105), got ${result.trees.mid} (${result.trees.favourable}–${result.trees.unfavourable})`,
+        );
       return pass(`${result.trees.mid} trees (${result.trees.favourable}–${result.trees.unfavourable}) for 30 years`);
     },
   },
 ];
 
 // ---- Runner UI ------------------------------------------------------------
+const list = /** @type {HTMLElement} */ (document.getElementById("evalResults"));
+const summary = /** @type {HTMLElement} */ (document.getElementById("evalSummary"));
+const runBtn = /** @type {HTMLButtonElement} */ (document.getElementById("runEvalsBtn"));
+
 async function runAllEvals() {
-  const list = document.getElementById("evalResults");
-  const summary = document.getElementById("evalSummary");
-  const runBtn = document.getElementById("runEvalsBtn");
-  list.innerHTML = "";
+  list.replaceChildren();
   summary.textContent = "Running…";
   runBtn.disabled = true;
 
@@ -234,11 +249,21 @@ async function runAllEvals() {
   for (const scenario of SCENARIOS) {
     const item = document.createElement("li");
     item.className = "eval-item eval-pending";
-    item.innerHTML = `<div class="eval-id">${scenario.id}</div><div class="eval-desc">${scenario.description}</div><div class="eval-result">Running…</div>`;
+    const cell = (className, text) => {
+      const element = document.createElement("div");
+      element.className = className;
+      element.textContent = text;
+      return element;
+    };
+    const resultCell = cell("eval-result", "Running…");
+    item.append(cell("eval-id", scenario.id), cell("eval-desc", scenario.description), resultCell);
     list.appendChild(item);
 
     let result;
     try {
+      // One scenario at a time, on purpose: running them in parallel bursts
+      // the live public APIs and gets rate-limited.
+      // eslint-disable-next-line no-await-in-loop
       result = await scenario.run();
     } catch (err) {
       result = fail(`threw: ${err.message || err}`);
@@ -246,7 +271,7 @@ async function runAllEvals() {
 
     item.classList.remove("eval-pending");
     item.classList.add(result.ok ? "eval-pass" : "eval-fail");
-    item.querySelector(".eval-result").textContent = `${result.ok ? "✅ PASS" : "❌ FAIL"} — ${result.message}`;
+    resultCell.textContent = `${result.ok ? "✅ PASS" : "❌ FAIL"} — ${result.message}`;
     if (result.ok) passed++;
   }
 
@@ -255,4 +280,4 @@ async function runAllEvals() {
   runBtn.disabled = false;
 }
 
-document.getElementById("runEvalsBtn").addEventListener("click", runAllEvals);
+runBtn.addEventListener("click", runAllEvals);

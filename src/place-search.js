@@ -10,16 +10,29 @@ export const BLUR_CLOSE_DELAY_MS = 150;
 // Wires a text input + suggestions box into a debounced live search. The
 // chosen place is exposed as input.selectedPlace (null until one is picked,
 // and reset as soon as the user types again).
+/** @typedef {import("./types.js").Place} Place */
+/**
+ * @typedef {HTMLInputElement & { selectedPlace?: Place | null }} PlaceInput
+ */
+
+/**
+ * @param {PlaceInput} input
+ * @param {HTMLElement} box
+ * @param {{ search?: (query: string) => Promise<Place[]>, debounceMs?: number, minChars?: number }} [options]
+ * @returns {PlaceInput}
+ */
 export function setupPlaceSearch(
   input,
   box,
-  { search = searchPlaces, debounceMs = GEOCODE_DEBOUNCE_MS, minChars = GEOCODE_MIN_CHARS } = {}
+  { search = searchPlaces, debounceMs = GEOCODE_DEBOUNCE_MS, minChars = GEOCODE_MIN_CHARS } = {},
 ) {
   if (!input || !box) throw new TypeError("setupPlaceSearch needs an input and a suggestions element");
   const doc = input.ownerDocument;
   let activeIndex = -1;
+  /** @type {Place[]} */
   let matches = [];
-  let debounceTimer = null;
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let debounceTimer;
   let requestToken = 0;
 
   input.selectedPlace = null;
@@ -50,7 +63,7 @@ export function setupPlaceSearch(
           selectPlace(place);
         });
         return item;
-      })
+      }),
     );
     open();
   }
@@ -79,6 +92,7 @@ export function setupPlaceSearch(
     const myToken = ++requestToken;
     showMessage("Searching…");
     debounceTimer = setTimeout(async () => {
+      /** @type {Place[]} */
       let results;
       try {
         results = await search(query);

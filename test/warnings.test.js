@@ -2,13 +2,23 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { FERRY_PLAUSIBLE_MAX_KM, LOCAL_TRAIN_CAVEAT_MAX_KM, feasibilityWarning } from "../src/warnings.js";
 
-const routed = (mode, km, extra = {}) => ({ mode, groundKm: km, groundSource: "routed", straightLineKm: km * 0.8, ...extra });
+const routed = (mode, km, extra = {}) => ({
+  mode,
+  groundKm: km,
+  groundSource: "routed",
+  straightLineKm: km * 0.8,
+  ...extra,
+});
 
 describe("feasibilityWarning — flight", () => {
   it("is null when airports and transfers were found", () => {
     assert.equal(
-      feasibilityWarning({ mode: "flight", originTransfer: { source: "routed" }, destinationTransfer: { source: "routed" } }),
-      null
+      feasibilityWarning({
+        mode: "flight",
+        originTransfer: { source: "routed" },
+        destinationTransfer: { source: "routed" },
+      }),
+      null,
     );
   });
   it("explains a failed airport lookup", () => {

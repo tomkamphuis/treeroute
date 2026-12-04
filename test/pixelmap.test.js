@@ -32,9 +32,6 @@ describe("project", () => {
     assert.deepEqual(project(90, -180, rect), { x: 10, y: 20 });
     assert.deepEqual(project(-90, 180, rect), { x: 370, y: 200 });
   });
-  it("returns null before the map has a draw rect", () => {
-    assert.equal(project(0, 0, null), null);
-  });
 });
 
 describe("snapToGrid", () => {
@@ -86,7 +83,7 @@ function fakeContext() {
         calls.push([`set:${String(prop)}`, value]);
         return true;
       },
-    }
+    },
   );
   return ctx;
 }
@@ -177,8 +174,14 @@ describe("createPixelMap", () => {
     assert.equal(created.length, 1);
     assert.equal(created[0].width, MAP_PIXEL_COLS);
     assert.equal(created[0].height, MAP_PIXEL_ROWS);
-    assert.deepEqual(created[0].ctx.calls.find(([n]) => n === "drawImage"), ["drawImage", image, 0, 0, MAP_PIXEL_COLS, MAP_PIXEL_ROWS]);
-    assert.deepEqual(mapCanvas.ctx.calls.find(([n]) => n === "drawImage"), ["drawImage", created[0], 0, 0, 360, 180]);
+    assert.deepEqual(
+      created[0].ctx.calls.find(([n]) => n === "drawImage"),
+      ["drawImage", image, 0, 0, MAP_PIXEL_COLS, MAP_PIXEL_ROWS],
+    );
+    assert.deepEqual(
+      mapCanvas.ctx.calls.find(([n]) => n === "drawImage"),
+      ["drawImage", created[0], 0, 0, 360, 180],
+    );
   });
 
   it("plotItinerary() draws the trail, a marker per point and the labels", () => {
@@ -191,18 +194,24 @@ describe("createPixelMap", () => {
     assert.equal(count(ctx, "strokeRect"), 3, "one marker outline per point");
     assert.equal(count(ctx, "fillText"), 2, "the unlabelled point gets no text");
     assert.ok(count(ctx, "fillRect") > 3 + 10, "trail pixels plus markers");
-    assert.ok(ctx.calls.some(([n, v]) => n === "set:fillStyle" && v === "#fb0"), "trail in the arc colour");
+    assert.ok(
+      ctx.calls.some(([n, v]) => n === "set:fillStyle" && v === "#fb0"),
+      "trail in the arc colour",
+    );
     assert.deepEqual(
       ctx.calls.filter(([n]) => n === "set:textBaseline").map(([, v]) => v),
       ["alphabetic", "top"],
-      "labels alternate above/below"
+      "labels alternate above/below",
     );
   });
 
   it("only clears the route layer before the map has been drawn", () => {
     const { map, routeCanvas } = setup();
     map.plotItinerary(ROUTE);
-    assert.deepEqual(routeCanvas.ctx.calls.map(([n]) => n), ["clearRect"]);
+    assert.deepEqual(
+      routeCanvas.ctx.calls.map(([n]) => n),
+      ["clearRect"],
+    );
   });
 
   it("clears the route layer for an empty plot", () => {
@@ -238,7 +247,10 @@ describe("createPixelMap", () => {
       if (name === "fillRect" && color === "#fb0") trailXs.push(args[0]);
     }
     assert.ok(trailXs.length > 0);
-    assert.ok(trailXs.some((x) => x > 360), "continues past the right edge");
+    assert.ok(
+      trailXs.some((x) => x > 360),
+      "continues past the right edge",
+    );
     assert.ok(!trailXs.some((x) => x > 100 && x < 300), "doesn't cut back across Africa/Europe");
   });
 

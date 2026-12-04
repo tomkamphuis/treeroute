@@ -10,7 +10,11 @@ import {
 } from "../src/places.js";
 import { stubFetch } from "./helpers.js";
 
-const feature = (props, coordinates = [4.89, 52.37]) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties: props });
+const feature = (props, coordinates = [4.89, 52.37]) => ({
+  type: "Feature",
+  geometry: { type: "Point", coordinates },
+  properties: props,
+});
 
 describe("buildPlaceSearchUrl", () => {
   it("asks Photon for extra results, filtered to cities, towns and villages", () => {
@@ -28,7 +32,10 @@ describe("buildPlaceSearchUrl", () => {
 
 describe("formatPlaceLabel", () => {
   it("joins name, region and country", () => {
-    assert.equal(formatPlaceLabel({ name: "Berlin", state: "New Hampshire", country: "United States" }), "Berlin, New Hampshire, United States");
+    assert.equal(
+      formatPlaceLabel({ name: "Berlin", state: "New Hampshire", country: "United States" }),
+      "Berlin, New Hampshire, United States",
+    );
   });
   it("skips missing parts", () => {
     assert.equal(formatPlaceLabel({ name: "Berlin", country: "Deutschland" }), "Berlin, Deutschland");
@@ -51,7 +58,13 @@ describe("parsePhotonResponse", () => {
       features: [feature({ name: "Amsterdam", state: "Noord-Holland", country: "Nederland", countrycode: "nl" })],
     });
     assert.deepEqual(places, [
-      { label: "Amsterdam, Noord-Holland, Nederland", lat: 52.37, lon: 4.89, countryCode: "NL", countryName: "Nederland" },
+      {
+        label: "Amsterdam, Noord-Holland, Nederland",
+        lat: 52.37,
+        lon: 4.89,
+        countryCode: "NL",
+        countryName: "Nederland",
+      },
     ]);
   });
 
@@ -68,8 +81,13 @@ describe("parsePhotonResponse", () => {
   });
 
   it("skips features without point coordinates", () => {
-    const places = parsePhotonResponse({ features: [{ properties: { name: "A" } }, { geometry: {} }, null, feature({ name: "B" })] });
-    assert.deepEqual(places.map((p) => p.label), ["B"]);
+    const places = parsePhotonResponse({
+      features: [{ properties: { name: "A" } }, { geometry: {} }, null, feature({ name: "B" })],
+    });
+    assert.deepEqual(
+      places.map((p) => p.label),
+      ["B"],
+    );
   });
 
   it("uses nulls for a missing country", () => {
@@ -88,7 +106,10 @@ describe("searchPlaces", () => {
   it("fetches and parses Photon results", async (t) => {
     const { calls } = stubFetch(t, () => ({ json: { features: [feature({ name: "Delft", country: "Nederland" })] } }));
     const places = await searchPlaces("Delft");
-    assert.deepEqual(places.map((p) => p.label), ["Delft, Nederland"]);
+    assert.deepEqual(
+      places.map((p) => p.label),
+      ["Delft, Nederland"],
+    );
     assert.match(calls[0].url, /q=Delft/);
     assert.deepEqual(calls[0].init.headers, { Accept: "application/json" });
   });

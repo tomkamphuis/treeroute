@@ -29,7 +29,7 @@ const MIME_TYPES = {
 function startServer() {
   const server = createServer(async (req, res) => {
     try {
-      const urlPath = decodeURIComponent(req.url.split("?")[0]);
+      const urlPath = decodeURIComponent((req.url ?? "/").split("?")[0]);
       const safePath = normalize(urlPath === "/" ? "/index.html" : urlPath).replace(/^(\.\.[/\\])+/, "");
       const filePath = join(ROOT, safePath);
       const data = await readFile(filePath);
@@ -40,7 +40,9 @@ function startServer() {
       res.end("Not found");
     }
   });
-  return new Promise((resolve) => server.listen(PORT, () => resolve(server)));
+  return new Promise((resolve) => {
+    server.listen(PORT, () => resolve(server));
+  });
 }
 
 // Runs the full eval suite once in a fresh page and returns the failing
@@ -54,10 +56,10 @@ async function runOnce(browser) {
 
     await page.waitForFunction(
       () => {
-        const summary = document.getElementById("evalSummary");
+        const summary = globalThis.document.getElementById("evalSummary"); // runs in the page
         return Boolean(summary && summary.textContent.includes("passed"));
       },
-      { timeout: EVAL_TIMEOUT_MS }
+      { timeout: EVAL_TIMEOUT_MS },
     );
 
     const summaryText = await page.textContent("#evalSummary");
@@ -80,7 +82,9 @@ try {
   let failedItems = await runOnce(browser);
 
   if (failedItems.length > 0) {
-    console.log(`\n${failedItems.length} eval(s) failed on the first run — retrying once after ${RETRY_DELAY_MS / 1000}s`);
+    console.log(
+      `\n${failedItems.length} eval(s) failed on the first run — retrying once after ${RETRY_DELAY_MS / 1000}s`,
+    );
     console.log("in case it's a transient rate limit from the live services the evals call, not a real regression.\n");
     await sleep(RETRY_DELAY_MS);
     failedItems = await runOnce(browser);
