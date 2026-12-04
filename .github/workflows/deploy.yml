@@ -1,9 +1,9 @@
-name: Evals and Deploy
+name: Tests, Evals and Deploy
 
-# Evals run on every pull request into main, so a change can only be merged
-# once they pass (main is protected and requires the "evals" check). Main is
-# therefore always releasable: every push to main runs the evals again and
-# deploys to GitHub Pages.
+# Unit tests and evals run on every pull request into main, so a change can
+# only be merged once both pass (main is protected and requires the
+# "unit-tests" and "evals" checks). Main is therefore always releasable:
+# every push to main runs both again and deploys to GitHub Pages.
 on:
   pull_request:
     branches: [main]
@@ -15,6 +15,24 @@ permissions:
   contents: read
 
 jobs:
+  # Fast, offline unit tests of every function in src/, with a coverage gate
+  # (see the "test" script in package.json for the thresholds).
+  unit-tests:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: unit-tests-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  # End-to-end scenarios against the live geocoding/routing/airport services,
+  # in a real browser.
   evals:
     runs-on: ubuntu-latest
     # A newer push to the same PR makes an older evals run pointless.
@@ -25,14 +43,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - run: npm install
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm test
+      - run: npm run test:evals
 
   deploy:
-    needs: evals
-    # Pull requests only run the evals; only main is ever deployed.
+    needs: [unit-tests, evals]
+    # Pull requests only run the checks; only main is ever deployed.
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

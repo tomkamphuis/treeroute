@@ -1,10 +1,15 @@
 // ---- Eval framework ---------------------------------------------------
 // Exercises the real pipeline (live geocoding + routing + airport lookup,
-// via script.js's pure functions) against known scenarios, so a change to
+// via the same modules the app uses) against known scenarios, so a change to
 // the calculation model can be checked for regressions on real-world
 // itineraries — not just unit-level math. Two of these scenarios document
 // bugs reported directly against the app; the rest guard fixes already made
 // so they don't silently regress.
+
+import { formatAbsorbYears, formatTreeMagnitude } from "./src/format.js";
+import { searchPlaces } from "./src/places.js";
+import { computeTreeCompensation } from "./src/trees.js";
+import { calculateTrip } from "./src/trip.js";
 
 function pass(message) {
   return { ok: true, message };
@@ -13,67 +18,24 @@ function fail(message) {
   return { ok: false, message };
 }
 
-// Runs the same pipeline the app itself runs for one submission, using the
-// pure functions script.js defines (geocoding, routing, leg-building).
+// Geocodes both queries (first result, like picking the top suggestion) and
+// runs the exact same calculation the app runs for a submission.
 async function runTrip(originQuery, destinationQuery, opts = {}) {
-  const mode = opts.mode || "auto";
-  const travelers = opts.travelers || 1;
-  const tripType = opts.tripType || "oneway";
-  const carFuel = opts.carFuel || "unknown";
-
   const [originResults, destinationResults] = await Promise.all([
     searchPlaces(originQuery),
     searchPlaces(destinationQuery),
   ]);
   if (!originResults.length) throw new Error(`No geocoding result for origin: "${originQuery}"`);
   if (!destinationResults.length) throw new Error(`No geocoding result for destination: "${destinationQuery}"`);
-  const origin = originResults[0];
-  const destination = destinationResults[0];
 
-  const straightLineKm = haversineKm(origin.lat, origin.lon, destination.lat, destination.lon);
-  const groundInfo = await resolveGroundDistance(origin, destination, straightLineKm);
-  const carFuelInfo = resolveCarFuelInfo(carFuel);
-  const isInternationalTrain = isInternationalTrip(origin, destination);
-  const tripMultiplier = tripType === "round" ? 2 : 1;
-
-  const { primaryMode, legs, originTransfer, destinationTransfer, airportLookupFailed } = await buildTripLegs(
-    origin,
-    destination,
-    groundInfo,
-    straightLineKm,
-    travelers,
-    mode,
-    carFuelInfo,
-    tripMultiplier
-  );
-
-  const hasFerryCrossing = legs.some((leg) => leg.mode === "Ferry");
-  const warning = feasibilityWarning(
-    primaryMode,
-    groundInfo.km,
-    groundInfo.source,
-    straightLineKm,
-    originTransfer,
-    destinationTransfer,
-    airportLookupFailed,
-    hasFerryCrossing
-  );
-  const totalKg = legs.reduce((sum, leg) => sum + leg.totalKg, 0);
-
-  return {
-    origin,
-    destination,
-    straightLineKm,
-    groundInfo,
-    primaryMode,
-    legs,
-    originTransfer,
-    destinationTransfer,
-    airportLookupFailed,
-    warning,
-    totalKg,
-    isInternationalTrain,
-  };
+  return calculateTrip({
+    origin: originResults[0],
+    destination: destinationResults[0],
+    travelers: opts.travelers || 1,
+    mode: opts.mode || "auto",
+    carFuel: opts.carFuel || "unknown",
+    tripType: opts.tripType || "oneway",
+  });
 }
 
 const SCENARIOS = [
