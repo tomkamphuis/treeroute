@@ -49,13 +49,30 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:evals
 
-  deploy:
+  # Packages the site for GitHub Pages. Kept in its own job, separate from
+  # deploy (as in GitHub's own Pages workflow template): when the upload and
+  # the deploy ran back to back in one job, deploy-pages sometimes looked
+  # the artifact up before it was listed and failed with "No artifacts named
+  # github-pages were found".
+  build:
     needs: [unit-tests, evals]
     # Pull requests only run the checks; only main is ever deployed.
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pages: write # configure-pages reads the site's Pages settings
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: "."
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
       pages: write
       id-token: write
     # Only one deploy in flight at a time; don't cancel one that's already
@@ -67,10 +84,5 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: "."
       - id: deployment
         uses: actions/deploy-pages@v4
