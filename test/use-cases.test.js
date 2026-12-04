@@ -21,7 +21,10 @@ describe("use case: picking a transport mode", () => {
     stubServices(t, { routeKm: 1500, places: [] });
     const trip = await calculateTrip({ origin: AMSTERDAM, destination: BARCELONA, travelers: 1, mode: "auto" });
     assert.equal(trip.primaryMode, "flight");
-    assert.deepEqual(trip.legs.map((l) => l.mode), ["Car to Schiphol", "Flight", "Car from Barcelona El Prat"]);
+    assert.deepEqual(
+      trip.legs.map((l) => l.mode),
+      ["Car to Schiphol", "Flight", "Car from Barcelona El Prat"],
+    );
     assert.equal(trip.alternative.mode, "train");
     assert.match(describeTripSummary(trip), /km direct distance/);
   });
@@ -45,7 +48,10 @@ describe("use case: picking a transport mode", () => {
   it("Ferry mode over an impossible distance is flagged as not a real itinerary", async (t) => {
     stubServices(t, { routeKm: 1500 });
     const trip = await calculateTrip({ origin: AMSTERDAM, destination: BARCELONA, travelers: 1, mode: "ferry" });
-    assert.deepEqual(trip.legs.map((l) => l.mode), ["Ferry"]);
+    assert.deepEqual(
+      trip.legs.map((l) => l.mode),
+      ["Ferry"],
+    );
     assert.equal(trip.warning.level, "warning");
     assert.match(trip.warning.text, /far beyond any real single ferry crossing/);
   });
@@ -64,7 +70,10 @@ describe("use case: the Channel Tunnel (Eurostar vs. Le Shuttle)", () => {
   it("a driver gets a car leg plus the vehicle shuttle", async (t) => {
     stubServices(t, shuttle);
     const trip = await calculateTrip({ origin: AMSTERDAM, destination: LONDON, travelers: 1, mode: "car" });
-    assert.deepEqual(trip.legs.map((l) => l.mode), ["Car", "Ferry"]);
+    assert.deepEqual(
+      trip.legs.map((l) => l.mode),
+      ["Car", "Ferry"],
+    );
     assert.match(describeTripSummary(trip), /by road \(incl\. ferry\)/);
   });
 
@@ -72,7 +81,10 @@ describe("use case: the Channel Tunnel (Eurostar vs. Le Shuttle)", () => {
     stubServices(t, shuttle);
     const trip = await calculateTrip({ origin: AMSTERDAM, destination: LONDON, travelers: 1, mode: "auto" });
     assert.equal(trip.primaryMode, "train");
-    assert.deepEqual(trip.legs.map((l) => [l.mode, l.distanceKm]), [["Train", 540]]);
+    assert.deepEqual(
+      trip.legs.map((l) => [l.mode, l.distanceKm]),
+      [["Train", 540]],
+    );
     assert.match(trip.legs[0].detail, /international/);
     assert.equal(trip.warning, null);
     assert.doesNotMatch(describeTripSummary(trip), /incl\. ferry/);
@@ -89,8 +101,20 @@ describe("use case: who's traveling and how", () => {
 
   it("the car fuel choice changes the car footprint", async (t) => {
     stubServices(t, { routeKm: 78 });
-    const electric = await calculateTrip({ origin: AMSTERDAM, destination: ROTTERDAM, travelers: 1, mode: "car", carFuel: "electric" });
-    const diesel = await calculateTrip({ origin: AMSTERDAM, destination: ROTTERDAM, travelers: 1, mode: "car", carFuel: "diesel" });
+    const electric = await calculateTrip({
+      origin: AMSTERDAM,
+      destination: ROTTERDAM,
+      travelers: 1,
+      mode: "car",
+      carFuel: "electric",
+    });
+    const diesel = await calculateTrip({
+      origin: AMSTERDAM,
+      destination: ROTTERDAM,
+      travelers: 1,
+      mode: "car",
+      carFuel: "diesel",
+    });
     assert.ok(Math.abs(electric.totalKg / diesel.totalKg - 0.056 / 0.224) < 1e-9);
   });
 
@@ -115,7 +139,10 @@ describe("use case: services are down", () => {
   it("airport data down: a flight falls back to city-to-city, and says so", async (t) => {
     stubServices(t, { airportsStatus: 500 });
     const trip = await calculateTrip({ origin: AMSTERDAM, destination: BANGKOK, travelers: 1 });
-    assert.deepEqual(trip.legs.map((l) => l.mode), ["Flight"]);
+    assert.deepEqual(
+      trip.legs.map((l) => l.mode),
+      ["Flight"],
+    );
     assert.match(trip.warning.text, /Couldn't find a specific airport/);
   });
 

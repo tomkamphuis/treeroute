@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
+  createInfoTip,
   createLegItem,
   getElements,
   handleSubmit,
@@ -14,6 +15,9 @@ import {
   renderTreeCompensation,
   setCarFuelVisibility,
   setWarning,
+  keepTooltipOnScreen,
+  setupTooltips,
+  tooltipShift,
   showError,
   treeAbsorbText,
 } from "../src/app.js";
@@ -25,7 +29,13 @@ function page() {
   return { window, doc: window.document, ui: getElements(window.document) };
 }
 
-const CAR_LEG = { icon: "🚗", mode: "Car", distanceKm: 78, detail: "0.190 kg CO2e/vehicle-km × 78 km × 1 car", totalKg: 14.82 };
+const CAR_LEG = {
+  icon: "🚗",
+  mode: "Car",
+  distanceKm: 78,
+  detail: "0.190 kg CO2e/vehicle-km × 78 km × 1 car",
+  totalKg: 14.82,
+};
 const FLIGHT_LEG = { icon: "✈️", mode: "Flight", distanceKm: 380, detail: "flight detail", totalKg: 96, nonCo2Kg: 28 };
 
 function sampleTrip(overrides = {}) {
@@ -70,6 +80,12 @@ describe("showError / hideError", () => {
     assert.equal(ui.errorBox.hidden, false);
     assert.equal(ui.results.hidden, true);
   });
+  it("clears the screen-reader result announcement", () => {
+    const { ui } = page();
+    ui.resultsStatus.textContent = "Result: 15 kg";
+    showError(ui, "Bad input");
+    assert.equal(ui.resultsStatus.textContent, "");
+  });
   it("hides the error box", () => {
     const { ui } = page();
     showError(ui, "x");
@@ -113,13 +129,123 @@ describe("createLegItem", () => {
   });
   it("adds the non-CO2 line for a flight", () => {
     const { doc } = page();
-    assert.equal(createLegItem(doc, FLIGHT_LEG).querySelector(".leg-sub").textContent, "of which 28 kg CO2e are non-CO2 effects (contrails, NOx)");
+    assert.equal(
+      createLegItem(doc, FLIGHT_LEG).querySelector(".leg-sub").textContent,
+      "of which 28 kg CO2e are non-CO2 effects (contrails, NOx)",
+    );
   });
   it("renders external names as text, never as HTML", () => {
     const { doc } = page();
     const li = createLegItem(doc, { ...CAR_LEG, mode: 'Car to <img src=x onerror="alert(1)">' });
     assert.equal(li.querySelector("img"), null);
     assert.match(li.querySelector(".leg-mode").textContent, /<img/);
+  });
+});
+
+describe("createLegItem accessibility", () => {
+  it("hides the decorative icon from screen readers", () => {
+    const { doc } = page();
+    assert.equal(createLegItem(doc, CAR_LEG).querySelector(".leg-icon").getAttribute("aria-hidden"), "true");
+  });
+});
+
+describe("createInfoTip", () => {
+  it("builds a named button described by its tooltip", () => {
+    const { doc } = page();
+    const tip = createInfoTip(doc, "x-tip", "About x", "Long <b>explanation</b>");
+    assert.equal(tip.tagName, "BUTTON");
+    assert.equal(tip.type, "button", "never submits the form");
+    assert.equal(tip.className, "info-tip");
+    assert.equal(tip.getAttribute("aria-label"), "About x");
+    assert.equal(tip.getAttribute("aria-describedby"), "x-tip");
+    const bubble = tip.querySelector(".tooltip-bubble");
+    assert.equal(bubble.id, "x-tip");
+    assert.equal(bubble.getAttribute("role"), "tooltip");
+    assert.equal(bubble.textContent, "Long <b>explanation</b>");
+    assert.equal(bubble.querySelector("b"), null);
+  });
+});
+
+describe("setupTooltips", () => {
+  function tipPage() {
+    const { window, doc } = page();
+    const tip = createInfoTip(doc, "t", "About", "Text");
+    const other = doc.createElement("button");
+    doc.body.append(tip, other);
+    setupTooltips(doc);
+    const press = (key) => doc.dispatchEvent(new window.KeyboardEvent("keydown", { key, bubbles: true }));
+    return { window, doc, tip, other, press };
+  }
+
+  it("hides the focused tooltip on Escape, keeping focus where it is", () => {
+    const { doc, tip, press } = tipPage();
+    tip.focus();
+    press("Escape");
+    assert.ok(tip.classList.contains("tip-dismissed"));
+    assert.equal(doc.activeElement, tip);
+  });
+  it("ignores other keys, and Escape when no tooltip has focus", () => {
+    const { tip, other, press } = tipPage();
+    tip.focus();
+    press("Enter");
+    assert.equal(tip.classList.contains("tip-dismissed"), false);
+    other.focus();
+    press("Escape");
+    assert.equal(tip.classList.contains("tip-dismissed"), false);
+  });
+  it("lets the tooltip show again once focus or the mouse leaves", () => {
+    const { window, tip, other, press } = tipPage();
+    tip.focus();
+    press("Escape");
+    other.focus(); // focusout
+    assert.equal(tip.classList.contains("tip-dismissed"), false);
+    tip.classList.add("tip-dismissed");
+    tip.dispatchEvent(new window.MouseEvent("mouseout", { bubbles: true }));
+    assert.equal(tip.classList.contains("tip-dismissed"), false);
+  });
+  it("slides a tooltip back on screen when it's shown by focus or hover", () => {
+    const { window, tip } = tipPage();
+    const bubble = tip.querySelector(".tooltip-bubble");
+    bubble.getBoundingClientRect = () => ({ left: -20, right: 210 });
+    tip.focus(); // focusin
+    assert.equal(bubble.style.getPropertyValue("--tip-shift"), "28px");
+    bubble.getBoundingClientRect = () => ({ left: 10, right: 240 });
+    tip.dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
+    assert.equal(bubble.style.getPropertyValue("--tip-shift"), "0px");
+  });
+  it("ignores focus and mouse events elsewhere", () => {
+    const { window, doc, other } = tipPage();
+    assert.doesNotThrow(() => {
+      other.focus();
+      other.dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
+      other.dispatchEvent(new window.MouseEvent("mouseout", { bubbles: true }));
+      doc.dispatchEvent(new window.FocusEvent("focusout"));
+    });
+  });
+});
+
+describe("tooltipShift", () => {
+  it("leaves a bubble that fits alone", () => {
+    assert.equal(tooltipShift(10, 240, 390), 0);
+  });
+  it("pushes a bubble off the left edge to the right", () => {
+    assert.equal(tooltipShift(-3, 227, 390), 11);
+  });
+  it("pulls a bubble off the right edge to the left", () => {
+    assert.equal(tooltipShift(300, 530, 390), -148);
+  });
+  it("keeps the left edge visible when the bubble is wider than the screen", () => {
+    assert.equal(tooltipShift(20, 400, 300), -12);
+  });
+  it("takes a custom margin", () => {
+    assert.equal(tooltipShift(0, 100, 390, 16), 16);
+  });
+});
+
+describe("keepTooltipOnScreen", () => {
+  it("does nothing for a tip without a bubble", () => {
+    const { doc } = page();
+    assert.doesNotThrow(() => keepTooltipOnScreen(doc.createElement("button"), 390));
   });
 });
 
@@ -163,8 +289,14 @@ describe("renderTreeCompensation", () => {
     assert.equal(ui.resultsNote.hidden, false);
     assert.equal(ui.resultsNote.querySelector("strong").textContent, "9.8 tree-years");
     assert.equal(ui.resultsNote.querySelector(".tree-basis").textContent, "per person");
-    assert.equal(ui.resultsNote.querySelector(".info-tip").tabIndex, 0);
-    assert.match(ui.resultsNote.querySelector(".tree-absorb-line").textContent, /^🌳 Plant 1 tree today .* about 14 years \(7–30\+\)\.$/);
+    const tip = ui.resultsNote.querySelector("button.info-tip");
+    assert.equal(tip.getAttribute("aria-label"), "About tree-years");
+    assert.equal(tip.getAttribute("aria-describedby"), "treeYearsTip");
+    assert.match(ui.resultsNote.querySelector("#treeYearsTip").textContent, /not a certified offset/);
+    assert.match(
+      ui.resultsNote.querySelector(".tree-absorb-line").textContent,
+      /^🌳 Plant 1 tree today .* about 14 years \(7–30\+\)\.$/,
+    );
   });
   it('labels a whole-trip figure as "total"', () => {
     const { ui } = page();
@@ -209,7 +341,10 @@ describe("renderResults", () => {
     const plotted = [];
     renderResults(ui, sampleTrip(), (data) => plotted.push(data));
     assert.equal(ui.results.hidden, false);
-    assert.match(ui.resultsSummary.textContent, /^Amsterdam.* → Rotterdam.* · 1 traveler · 78 km by road \(57 km direct\) · one-way$/);
+    assert.match(
+      ui.resultsSummary.textContent,
+      /^Amsterdam.* → Rotterdam.* · 1 traveler · 78 km by road \(57 km direct\) · one-way$/,
+    );
     assert.equal(ui.legsList.children.length, 1);
     assert.equal(ui.shortTripOptions.hidden, true);
     assert.equal(ui.resultsWarning.hidden, true);
@@ -217,6 +352,13 @@ describe("renderResults", () => {
     assert.equal(ui.carFuelField.hidden, false);
     assert.equal(plotted.length, 1);
     assert.equal(plotted[0].points.length, 2);
+  });
+
+  it("describes the map and announces the result for screen readers", () => {
+    const { ui } = page();
+    renderResults(ui, sampleTrip());
+    assert.match(ui.mapEmbed.getAttribute("aria-label"), /^Map of the route from Amsterdam.* to Rotterdam/);
+    assert.match(ui.resultsStatus.textContent, /^Result: 15 kg CO2e in total, 15 kg CO2e per person\. Amsterdam/);
   });
 
   it("shows warnings, short-trip options and the greener alternative", () => {
@@ -227,7 +369,7 @@ describe("renderResults", () => {
         warning: { level: "warning", text: "⚠️ careful" },
         shortTripLegs: [{ ...CAR_LEG, mode: "Bus" }],
         alternative: { mode: "train", totalKg: 3, savingsPct: 0.8 },
-      })
+      }),
     );
     assert.equal(ui.resultsWarning.textContent, "⚠️ careful");
     assert.equal(ui.shortTripOptions.hidden, false);
@@ -343,7 +485,11 @@ describe("initApp", () => {
   it("wires the form submit to the calculation", async () => {
     const { window, doc } = page();
     const plotted = [];
-    const ui = initApp(doc, { calculate: async () => sampleTrip(), plot: (d) => plotted.push(d), search: async () => [] });
+    const ui = initApp(doc, {
+      calculate: async () => sampleTrip(),
+      plot: (d) => plotted.push(d),
+      search: async () => [],
+    });
     ui.originInput.selectedPlace = AMSTERDAM;
     ui.destinationInput.selectedPlace = ROTTERDAM;
     const event = new window.Event("submit", { cancelable: true });
@@ -357,7 +503,13 @@ describe("initApp", () => {
   it("hides the car fuel field for train and ferry", () => {
     const { window, doc } = page();
     const ui = initApp(doc, { search: async () => [] });
-    for (const [mode, hidden] of [["train", true], ["ferry", true], ["car", false], ["flight", false], ["auto", false]]) {
+    for (const [mode, hidden] of [
+      ["train", true],
+      ["ferry", true],
+      ["car", false],
+      ["flight", false],
+      ["auto", false],
+    ]) {
       ui.modeSelect.value = mode;
       ui.modeSelect.dispatchEvent(new window.Event("change"));
       assert.equal(ui.carFuelField.hidden, hidden, mode);

@@ -13,7 +13,13 @@ import { AMSTERDAM, LONDON, ROTTERDAM, osrmRoute, stubFetch } from "./helpers.js
 
 describe("noDistance", () => {
   it("returns an all-null result with the given source", () => {
-    assert.deepEqual(noDistance("no-route"), { km: null, carKm: null, ferryKm: null, shuttleKm: null, source: "no-route" });
+    assert.deepEqual(noDistance("no-route"), {
+      km: null,
+      carKm: null,
+      ferryKm: null,
+      shuttleKm: null,
+      source: "no-route",
+    });
   });
   it("returns a fresh object each time", () => {
     assert.notEqual(noDistance("x"), noDistance("x"));
@@ -24,14 +30,20 @@ describe("buildRouteUrl", () => {
   it("puts coordinates in OSRM's lon,lat order and asks for steps", () => {
     assert.equal(
       buildRouteUrl({ lat: 1, lon: 2 }, { lat: 3, lon: 4 }),
-      "https://router.project-osrm.org/route/v1/driving/2,1;4,3?overview=false&steps=true"
+      "https://router.project-osrm.org/route/v1/driving/2,1;4,3?overview=false&steps=true",
     );
   });
 });
 
 describe("parseOsrmRoute", () => {
   it("converts a plain road route to km", () => {
-    assert.deepEqual(parseOsrmRoute(osrmRoute(120000)), { km: 120, carKm: 120, ferryKm: 0, shuttleKm: 0, source: "routed" });
+    assert.deepEqual(parseOsrmRoute(osrmRoute(120000)), {
+      km: 120,
+      carKm: 120,
+      ferryKm: 0,
+      shuttleKm: 0,
+      source: "routed",
+    });
   });
 
   it("splits out sea-ferry and vehicle-shuttle segments", () => {
@@ -71,7 +83,10 @@ describe("fetchRoadDistanceKm", () => {
     const result = await fetchRoadDistanceKm(ROTTERDAM, AMSTERDAM);
     assert.equal(result.km, 78);
     assert.equal(result.source, "routed");
-    assert.match(calls[0].url, /^https:\/\/router\.project-osrm\.org\/route\/v1\/driving\/4\.4792,51\.9225;4\.8925,52\.3731/);
+    assert.match(
+      calls[0].url,
+      /^https:\/\/router\.project-osrm\.org\/route\/v1\/driving\/4\.4792,51\.9225;4\.8925,52\.3731/,
+    );
   });
 
   it("reports unavailable on an HTTP error", async (t) => {

@@ -26,7 +26,8 @@ import {
 import { distanceBetween } from "../src/geo.js";
 import { AMSTERDAM, BANGKOK, LONDON, ROTTERDAM } from "./helpers.js";
 
-const close = (actual, expected, msg) => assert.ok(Math.abs(actual - expected) < 1e-9, msg ?? `${actual} ≠ ${expected}`);
+const close = (actual, expected, msg) =>
+  assert.ok(Math.abs(actual - expected) < 1e-9, msg ?? `${actual} ≠ ${expected}`);
 
 describe("resolveCarFuelInfo", () => {
   it("returns the factor and label for a known fuel", () => {
@@ -221,7 +222,12 @@ describe("isInternationalTrip", () => {
 });
 
 describe("groundModeLegs", () => {
-  const base = { straightLineKm: 50, travelers: 1, carFuelInfo: resolveCarFuelInfo("unknown"), isInternationalTrain: false };
+  const base = {
+    straightLineKm: 50,
+    travelers: 1,
+    carFuelInfo: resolveCarFuelInfo("unknown"),
+    isInternationalTrain: false,
+  };
 
   it("returns one car leg for a plain road route", () => {
     const groundInfo = { km: 120, carKm: 120, ferryKm: 0, shuttleKm: 0 };
@@ -233,44 +239,68 @@ describe("groundModeLegs", () => {
 
   it("returns one train leg for train mode", () => {
     const legs = groundModeLegs({ ...base, groundInfo: { km: 120, carKm: 120, ferryKm: 0 }, mode: "train" });
-    assert.deepEqual(legs.map((l) => l.mode), ["Train"]);
+    assert.deepEqual(
+      legs.map((l) => l.mode),
+      ["Train"],
+    );
   });
 
   it("splits a car route with a ferry into car + car-ferry", () => {
     const groundInfo = { km: 500, carKm: 450, ferryKm: 50, shuttleKm: 0 };
     const legs = groundModeLegs({ ...base, groundInfo, mode: "car" });
-    assert.deepEqual(legs.map((l) => [l.mode, l.distanceKm]), [["Car", 450], ["Ferry", 50]]);
+    assert.deepEqual(
+      legs.map((l) => [l.mode, l.distanceKm]),
+      [
+        ["Car", 450],
+        ["Ferry", 50],
+      ],
+    );
     assert.match(legs[1].detail, /passenger with car/);
   });
 
   it("treats a vehicle shuttle as a ferry leg for a car", () => {
     const groundInfo = { km: 540, carKm: 490, ferryKm: 50, shuttleKm: 50 };
     const legs = groundModeLegs({ ...base, groundInfo, mode: "car" });
-    assert.deepEqual(legs.map((l) => l.mode), ["Car", "Ferry"]);
+    assert.deepEqual(
+      legs.map((l) => l.mode),
+      ["Car", "Ferry"],
+    );
   });
 
   it("folds a vehicle shuttle into the rail distance for a train (Eurostar case)", () => {
     const groundInfo = { km: 540, carKm: 490, ferryKm: 50, shuttleKm: 50 };
     const legs = groundModeLegs({ ...base, groundInfo, mode: "train" });
-    assert.deepEqual(legs.map((l) => [l.mode, l.distanceKm]), [["Train", 540]]);
+    assert.deepEqual(
+      legs.map((l) => [l.mode, l.distanceKm]),
+      [["Train", 540]],
+    );
   });
 
   it("splits a real sea ferry out of a train route as a foot passenger", () => {
     const groundInfo = { km: 900, carKm: 800, ferryKm: 100, shuttleKm: 0 };
     const legs = groundModeLegs({ ...base, groundInfo, mode: "train" });
-    assert.deepEqual(legs.map((l) => l.mode), ["Train", "Ferry"]);
+    assert.deepEqual(
+      legs.map((l) => l.mode),
+      ["Train", "Ferry"],
+    );
     assert.match(legs[1].detail, /foot passenger/);
   });
 
   it("returns only the ferry when there's (almost) no land portion", () => {
     const groundInfo = { km: 80.5, carKm: 0.5, ferryKm: 80, shuttleKm: 0 };
-    assert.deepEqual(groundModeLegs({ ...base, groundInfo, mode: "car" }).map((l) => l.mode), ["Ferry"]);
+    assert.deepEqual(
+      groundModeLegs({ ...base, groundInfo, mode: "car" }).map((l) => l.mode),
+      ["Ferry"],
+    );
   });
 
   it("ignores a ferry segment of 1 km or less", () => {
     const groundInfo = { km: 100, carKm: 99.5, ferryKm: 0.5, shuttleKm: 0 };
     const legs = groundModeLegs({ ...base, groundInfo, mode: "car" });
-    assert.deepEqual(legs.map((l) => [l.mode, l.distanceKm]), [["Car", 100]]);
+    assert.deepEqual(
+      legs.map((l) => [l.mode, l.distanceKm]),
+      [["Car", 100]],
+    );
   });
 
   it("falls back to straight-line distance when there's no road distance", () => {

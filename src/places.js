@@ -8,6 +8,8 @@
 // designed for this live-search use case.
 import { fetchWithTimeout } from "./http.js";
 
+/** @typedef {import("./types.js").Place} Place */
+
 export const PHOTON_BASE = "https://photon.komoot.io/api/";
 export const GEOCODE_TIMEOUT_MS = 6000;
 export const GEOCODE_MAX_SUGGESTIONS = 8;
@@ -36,6 +38,7 @@ export function formatPlaceLabel(props) {
 
 // Turns a Photon GeoJSON response into up to GEOCODE_MAX_SUGGESTIONS
 // { label, lat, lon, countryCode, countryName } places, one per label.
+/** @returns {Place[]} */
 export function parsePhotonResponse(data) {
   const places = [];
   const seenLabels = new Set();
@@ -63,6 +66,10 @@ export function parsePhotonResponse(data) {
 
 // Returns matching places, or [] on any failure (network, timeout, bad
 // response) — a failed lookup simply shows no suggestions.
+/**
+ * @param {string} query
+ * @returns {Promise<Place[]>}
+ */
 export async function searchPlaces(query) {
   try {
     const data = await fetchWithTimeout(buildPlaceSearchUrl(query), {

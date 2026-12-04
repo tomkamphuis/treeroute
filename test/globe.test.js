@@ -14,7 +14,13 @@ describe("buildGlobeData", () => {
       { lat: ROTTERDAM.lat, lng: ROTTERDAM.lon, color: GLOBE_COLORS.destination, label: ROTTERDAM.label },
     ]);
     assert.deepEqual(data.arcs, [
-      { startLat: AMSTERDAM.lat, startLng: AMSTERDAM.lon, endLat: ROTTERDAM.lat, endLng: ROTTERDAM.lon, color: GLOBE_COLORS.modeArcs.train },
+      {
+        startLat: AMSTERDAM.lat,
+        startLng: AMSTERDAM.lon,
+        endLat: ROTTERDAM.lat,
+        endLng: ROTTERDAM.lon,
+        color: GLOBE_COLORS.modeArcs.train,
+      },
     ]);
   });
 
@@ -24,8 +30,14 @@ describe("buildGlobeData", () => {
 
   it("routes a flight via both airports with three arcs", () => {
     const data = buildGlobeData(AMSTERDAM, BANGKOK, "flight", SCHIPHOL, SUVARNABHUMI);
-    assert.deepEqual(data.points.map((p) => p.label), [AMSTERDAM.label, "Schiphol", "Suvarnabhumi", BANGKOK.label]);
-    assert.deepEqual(data.arcs.map((a) => a.color), [GLOBE_COLORS.groundArc, GLOBE_COLORS.flightArc, GLOBE_COLORS.groundArc]);
+    assert.deepEqual(
+      data.points.map((p) => p.label),
+      [AMSTERDAM.label, "Schiphol", "Suvarnabhumi", BANGKOK.label],
+    );
+    assert.deepEqual(
+      data.arcs.map((a) => a.color),
+      [GLOBE_COLORS.groundArc, GLOBE_COLORS.flightArc, GLOBE_COLORS.groundArc],
+    );
     assert.equal(data.arcs[1].startLat, SCHIPHOL.lat);
     assert.equal(data.arcs[1].endLng, SUVARNABHUMI.lon);
   });

@@ -22,6 +22,23 @@ export const WALK_MAX_KM = 5;
 // impractical. Flight isn't included here: at any distance where car/train
 // are feasible (≤2500 km), flying never comes out meaningfully greener once
 // airport transfers are counted, so it's not worth comparing against.
+/** @typedef {import("./types.js").CarFuelInfo} CarFuelInfo */
+/** @typedef {import("./types.js").Leg} Leg */
+/** @typedef {import("./types.js").Alternative} Alternative */
+
+/**
+ * @typedef {object} ScenarioInput
+ * @property {number | null} groundKm
+ * @property {number} travelers
+ * @property {CarFuelInfo} carFuelInfo
+ * @property {boolean} isInternationalTrain
+ * @property {number} tripMultiplier
+ */
+
+/**
+ * @param {ScenarioInput} input
+ * @returns {{ car?: number, train?: number }}
+ */
 export function scenarioTotals({ groundKm, travelers, carFuelInfo, isInternationalTrain, tripMultiplier }) {
   const scenarios = {};
   if (groundKm == null) return scenarios;
@@ -36,8 +53,13 @@ export function scenarioTotals({ groundKm, travelers, carFuelInfo, isInternation
 
 // Picks the lowest-emission alternative to the chosen mode, if it would
 // save at least ALT_MIN_SAVINGS_PCT compared to the primary total.
+/**
+ * @param {ScenarioInput & { primaryMode: string, primaryTotalKg: number }} input
+ * @returns {Alternative | null}
+ */
 export function findGreenerAlternative({ primaryMode, primaryTotalKg, ...scenarioInput }) {
   if (!(primaryTotalKg > 0)) return null; // nothing to save on a zero footprint
+  /** @type {{ mode: string, totalKg: number } | null} */
   let best = null;
   for (const [mode, totalKg] of Object.entries(scenarioTotals(scenarioInput))) {
     if (mode !== primaryMode && totalKg < (best ? best.totalKg : primaryTotalKg)) best = { mode, totalKg };
@@ -53,6 +75,10 @@ export function findGreenerAlternative({ primaryMode, primaryTotalKg, ...scenari
 // the trip is too long for this to apply (uses the same ground distance as
 // the rest of the trip, falling back to straight-line when no road route
 // was found).
+/**
+ * @param {Omit<ScenarioInput, "carFuelInfo"> & { straightLineKm: number }} input
+ * @returns {Leg[]}
+ */
 export function buildShortTripOptions({ groundKm, straightLineKm, travelers, isInternationalTrain, tripMultiplier }) {
   const distanceKm = groundKm ?? straightLineKm;
   if (distanceKm > SHORT_TRIP_MAX_KM) return [];

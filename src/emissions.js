@@ -77,10 +77,15 @@ export const FERRY_DETOUR_FACTOR = 1.15;
 // car fuel type — a flat table lookup; see CAR_FUEL_FACTORS for why
 // "electric" isn't computed per trip/country. Unknown keys fall back to the
 // average.
+/**
+ * @param {string} [carFuelKey]
+ * @returns {CarFuelInfo}
+ */
 export function resolveCarFuelInfo(carFuelKey) {
-  const fuel = Object.hasOwn(CAR_FUEL_FACTORS, carFuelKey)
-    ? CAR_FUEL_FACTORS[carFuelKey]
-    : CAR_FUEL_FACTORS[DEFAULT_CAR_FUEL];
+  const fuel =
+    carFuelKey != null && Object.hasOwn(CAR_FUEL_FACTORS, carFuelKey)
+      ? CAR_FUEL_FACTORS[carFuelKey]
+      : CAR_FUEL_FACTORS[DEFAULT_CAR_FUEL];
   return { kgPerKm: fuel.kgPerKm, label: fuel.label };
 }
 
@@ -89,6 +94,17 @@ function travelersText(travelers) {
 }
 
 // Car: per vehicle-km, shared by up to CAR_SEATS_PER_VEHICLE travelers.
+/** @typedef {import("./types.js").Leg} Leg */
+/** @typedef {import("./types.js").CarFuelInfo} CarFuelInfo */
+/** @typedef {import("./types.js").GroundInfo} GroundInfo */
+/** @typedef {import("./types.js").Point} Point */
+/**
+ * @param {string} label
+ * @param {number} distanceKm
+ * @param {number} travelers
+ * @param {CarFuelInfo} [carFuelInfo]
+ * @returns {Leg}
+ */
 export function carLeg(label, distanceKm, travelers, carFuelInfo = resolveCarFuelInfo(DEFAULT_CAR_FUEL)) {
   assertNonNegativeNumber(distanceKm, "distanceKm");
   assertPositiveInteger(travelers, "travelers");
@@ -98,7 +114,7 @@ export function carLeg(label, distanceKm, travelers, carFuelInfo = resolveCarFue
     mode: label,
     distanceKm,
     detail: `${carFuelInfo.kgPerKm.toFixed(3)} kg CO2e/vehicle-km (${carFuelInfo.label}) × ${distanceKm.toFixed(
-      0
+      0,
     )} km × ${countLabel(numCars, "car")}`,
     totalKg: carFuelInfo.kgPerKm * distanceKm * numCars,
   };
@@ -106,6 +122,12 @@ export function carLeg(label, distanceKm, travelers, carFuelInfo = resolveCarFue
 
 // Ferry: per passenger-km, never shared across a car's occupants (unlike
 // carLeg) — every traveler's share counts in full, car or no car.
+/**
+ * @param {number} distanceKm
+ * @param {number} travelers
+ * @param {"car" | "foot" | string} [variant]
+ * @returns {Leg}
+ */
 export function ferryLeg(distanceKm, travelers, variant = "car") {
   assertNonNegativeNumber(distanceKm, "distanceKm");
   assertPositiveInteger(travelers, "travelers");
@@ -125,6 +147,12 @@ export function ferryLeg(distanceKm, travelers, variant = "car") {
 
 // Train: domestic vs. international rate — see the constants' comment for
 // why these two bands, not actual per-leg traction type.
+/**
+ * @param {number} distanceKm
+ * @param {number} travelers
+ * @param {boolean} [isInternational]
+ * @returns {Leg}
+ */
 export function trainLeg(distanceKm, travelers, isInternational) {
   assertNonNegativeNumber(distanceKm, "distanceKm");
   assertPositiveInteger(travelers, "travelers");
@@ -148,7 +176,7 @@ export function busLeg(distanceKm, travelers) {
     mode: "Bus",
     distanceKm,
     detail: `${BUS_KG_PER_PAX_KM} kg CO2e/passenger-km (average, fuel unknown) × ${distanceKm.toFixed(
-      0
+      0,
     )} km × ${travelersText(travelers)}`,
     totalKg: BUS_KG_PER_PAX_KM * distanceKm * travelers,
   };
@@ -179,6 +207,12 @@ export function flightBand(greatCircleKm) {
 
 // Flight distance is measured between the two actual points given — airport
 // to airport when both are known, or city to city as a fallback.
+/**
+ * @param {Point & { code?: string | null }} originPoint
+ * @param {Point & { code?: string | null }} destinationPoint
+ * @param {number} travelers
+ * @returns {Leg}
+ */
 export function flightLeg(originPoint, destinationPoint, travelers) {
   assertCoordinates(originPoint, "originPoint");
   assertCoordinates(destinationPoint, "destinationPoint");
@@ -192,7 +226,7 @@ export function flightLeg(originPoint, destinationPoint, travelers) {
     mode: "Flight",
     distanceKm: flightKm,
     detail: `${band.kgPerPaxKm} kg CO2e/passenger-km × ${flightKm.toFixed(
-      0
+      0,
     )} km (${routeTag}incl. routing) × ${travelersText(travelers)}`,
     totalKg: band.kgPerPaxKm * flightKm * travelers,
     // Shown separately, not added on top — it's already part of totalKg.
@@ -203,6 +237,11 @@ export function flightLeg(originPoint, destinationPoint, travelers) {
 // A round trip means every leg is actually traveled twice (there and back),
 // so its distance and footprint double — but the detail text is kept
 // traceable to what was multiplied, rather than silently baking it in.
+/**
+ * @param {Leg} leg
+ * @param {number} multiplier
+ * @returns {Leg}
+ */
 export function applyTripMultiplier(leg, multiplier) {
   assertPositiveInteger(multiplier, "multiplier");
   if (multiplier === 1) return leg;
@@ -230,7 +269,8 @@ export function isInternationalTrip(origin, destination) {
 export function groundModeLegs({ groundInfo, straightLineKm, travelers, mode, carFuelInfo, isInternationalTrain }) {
   if (mode !== "car" && mode !== "train") throw new RangeError(`groundModeLegs needs mode car or train, got ${mode}`);
   const isCar = mode === "car";
-  const landLeg = (km) => (isCar ? carLeg("Car", km, travelers, carFuelInfo) : trainLeg(km, travelers, isInternationalTrain));
+  const landLeg = (km) =>
+    isCar ? carLeg("Car", km, travelers, carFuelInfo) : trainLeg(km, travelers, isInternationalTrain);
 
   const carKm = groundInfo.carKm ?? 0;
   const shuttleKm = groundInfo.shuttleKm || 0;
@@ -251,6 +291,10 @@ export function groundModeLegs({ groundInfo, straightLineKm, travelers, mode, ca
   return [landLeg(groundInfo.km != null ? landKm + ferryKm : straightLineKm)];
 }
 
+/**
+ * @param {Leg[]} legs
+ * @returns {number}
+ */
 export function sumKg(legs) {
   return legs.reduce((sum, leg) => sum + leg.totalKg, 0);
 }

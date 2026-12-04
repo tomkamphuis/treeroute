@@ -15,7 +15,16 @@ export class HttpError extends Error {
 // Resolves to the parsed body (JSON by default, or text with as: "text").
 // Rejects with HttpError on a non-2xx status, an AbortError on timeout, or
 // whatever fetch/parsing itself throws.
-export async function fetchWithTimeout(url, { timeoutMs, as = "json", ...init } = {}) {
+/**
+ * @typedef {RequestInit & { timeoutMs: number, as?: "json" | "text" }} FetchOptions
+ */
+
+/**
+ * @param {string} url
+ * @param {FetchOptions} [options]
+ * @returns {Promise<any>}
+ */
+export async function fetchWithTimeout(url, { timeoutMs, as = "json", ...init } = /** @type {FetchOptions} */ ({})) {
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
     throw new RangeError(`timeoutMs must be a positive number, got ${timeoutMs}`);
   }

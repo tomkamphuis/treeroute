@@ -28,6 +28,24 @@ export function describeTripSummary(trip) {
   ].join(" · ");
 }
 
+// The map is a canvas, so screen readers get this description of it
+// instead, e.g. "Map of the route from Amsterdam to Bangkok, flying from
+// Schiphol to Suvarnabhumi".
+export function describeMap(trip) {
+  const base = `Map of the route from ${trip.origin.label} to ${trip.destination.label}`;
+  if (trip.primaryMode === "flight" && trip.originAirport && trip.destinationAirport) {
+    return `${base}, flying from ${trip.originAirport.name} to ${trip.destinationAirport.name}`;
+  }
+  return base;
+}
+
+// What a screen reader announces when the results appear.
+export function describeResultForScreenReader(trip) {
+  return `Result: ${formatKg(trip.totalKg)} in total, ${formatKg(trip.perPersonKg)} per person. ${describeTripSummary(
+    trip,
+  )}.`;
+}
+
 // The "greener alternative" tip, or null when there isn't one.
 export function describeAlternative(alternative, primaryMode, totalKg) {
   if (!alternative) return null;
@@ -35,7 +53,7 @@ export function describeAlternative(alternative, primaryMode, totalKg) {
   return `💡 ${MODE_LABELS[alternative.mode]} instead of ${MODE_LABELS[
     primaryMode
   ].toLowerCase()} would cut this trip's footprint by about ${pct}% (${formatKg(
-    alternative.totalKg
+    alternative.totalKg,
   )} instead of ${formatKg(totalKg)}).`;
 }
 

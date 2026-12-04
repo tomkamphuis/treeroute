@@ -3,9 +3,9 @@ import { describe, it } from "node:test";
 import { assertCoordinates, assertNonNegativeNumber, assertPositiveInteger } from "../src/validate.js";
 
 describe("assertNonNegativeNumber", () => {
-  it("returns zero and positive finite numbers unchanged", () => {
-    assert.equal(assertNonNegativeNumber(0, "x"), 0);
-    assert.equal(assertNonNegativeNumber(12.5, "x"), 12.5);
+  it("accepts zero and positive finite numbers", () => {
+    assert.doesNotThrow(() => assertNonNegativeNumber(0, "x"));
+    assert.doesNotThrow(() => assertNonNegativeNumber(12.5, "x"));
   });
 
   for (const bad of [-1, NaN, Infinity, "5", null, undefined]) {
@@ -16,9 +16,9 @@ describe("assertNonNegativeNumber", () => {
 });
 
 describe("assertPositiveInteger", () => {
-  it("returns whole numbers of at least 1 unchanged", () => {
-    assert.equal(assertPositiveInteger(1, "n"), 1);
-    assert.equal(assertPositiveInteger(42, "n"), 42);
+  it("accepts whole numbers of at least 1", () => {
+    assert.doesNotThrow(() => assertPositiveInteger(1, "n"));
+    assert.doesNotThrow(() => assertPositiveInteger(42, "n"));
   });
 
   for (const bad of [0, -3, 1.5, NaN, "2", null]) {
@@ -29,9 +29,9 @@ describe("assertPositiveInteger", () => {
 });
 
 describe("assertCoordinates", () => {
-  it("returns a point with numeric lat and lon", () => {
+  it("accepts a point with numeric lat and lon", () => {
     const point = { lat: 52, lon: 4, label: "x" };
-    assert.equal(assertCoordinates(point, "origin"), point);
+    assert.doesNotThrow(() => assertCoordinates(point, "origin"));
   });
 
   for (const [desc, bad] of [

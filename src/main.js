@@ -2,11 +2,11 @@
 import { initApp } from "./app.js";
 import { createPixelMap } from "./pixelmap.js";
 
-const embed = document.getElementById("mapEmbed");
+const embed = /** @type {HTMLElement} */ (document.getElementById("mapEmbed"));
 const pixelMap = createPixelMap({
   embed,
-  mapCanvas: document.getElementById("pixelMap"),
-  routeCanvas: document.getElementById("pixelRoute"),
+  mapCanvas: /** @type {HTMLCanvasElement} */ (document.getElementById("pixelMap")),
+  routeCanvas: /** @type {HTMLCanvasElement} */ (document.getElementById("pixelRoute")),
 });
 // A ResizeObserver on the box itself catches every size change — including
 // the results section going from hidden to shown, which fires no window

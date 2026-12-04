@@ -40,10 +40,11 @@ describe("computeTreeCompensation", () => {
     assert.equal(formatTreeMagnitude(result.treeYears.mid), "9.8");
     assert.equal(formatTreeMagnitude(result.treeYears.favourable), "5.9");
     assert.equal(formatTreeMagnitude(result.treeYears.unfavourable), "24"); // 23.5 → whole number from 10
-    assert.deepEqual(
-      [result.years.mid, result.years.favourable, result.years.unfavourable].map(formatAbsorbYears),
-      ["14", "7", "30+"]
-    );
+    assert.deepEqual([result.years.mid, result.years.favourable, result.years.unfavourable].map(formatAbsorbYears), [
+      "14",
+      "7",
+      "30+",
+    ]);
   });
 
   it("uses the 10-tree case for 1,562 kg (worked example)", () => {
@@ -51,10 +52,11 @@ describe("computeTreeCompensation", () => {
     assert.equal(result.mode, "fixed");
     assert.equal(result.trees, 10);
     assert.equal(formatTreeMagnitude(result.treeYears.mid), "65");
-    assert.deepEqual(
-      [result.years.mid, result.years.favourable, result.years.unfavourable].map(formatAbsorbYears),
-      ["9", "5", "30+"]
-    );
+    assert.deepEqual([result.years.mid, result.years.favourable, result.years.unfavourable].map(formatAbsorbYears), [
+      "9",
+      "5",
+      "30+",
+    ]);
   });
 
   it("falls back to trees-for-the-horizon for 15,616 kg (worked example)", () => {

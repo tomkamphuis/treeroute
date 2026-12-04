@@ -1,0 +1,60 @@
+name: Update airports
+
+# Rebuilds data/airports.json from the live OurAirports dataset once a week
+# and, when anything changed, opens (or updates) a pull request with it. The
+# PR has to pass the same required checks as any other change before it can
+# be merged, so a bad upstream update can never reach production unreviewed.
+on:
+  schedule:
+    - cron: "17 4 * * 1" # Mondays, 04:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-airports
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the update branch
+      pull-requests: write # open the PR
+      actions: write # start the checks on it (see below)
+    env:
+      BRANCH: automation/update-airports
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:airports
+
+      - name: Open or update the pull request
+        run: |
+          if git diff --quiet -- data/airports.json; then
+            echo "data/airports.json is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git commit -am "Update airports from OurAirports"
+          git push --force origin "$BRANCH"
+
+          if [ -z "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            gh pr create --base main --head "$BRANCH" \
+              --title "Update airports from OurAirports" \
+              --body "Weekly refresh of \`data/airports.json\` (scheduled-service airports from [OurAirports](https://ourairports.com/data/)), made by the *Update airports* workflow. Merge once the checks pass."
+          fi
+
+          # Pushes made with the workflow's own token don't trigger other
+          # workflows, so the PR's required checks would never start on
+          # their own. Starting them explicitly is the one exception GitHub
+          # allows; the deploy jobs skip themselves on this branch.
+          gh workflow run deploy.yml --ref "$BRANCH"
