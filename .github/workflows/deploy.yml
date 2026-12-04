@@ -1,24 +1,26 @@
 name: Evals and Deploy
 
+# Evals run on every pull request into main, so a change can only be merged
+# once they pass (main is protected and requires the "evals" check). Main is
+# therefore always releasable: every push to main runs the evals again and
+# deploys to GitHub Pages.
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-# Only one deploy in flight at a time; don't cancel one that's already
-# live-deploying just because another push came in.
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
   evals:
     runs-on: ubuntu-latest
+    # A newer push to the same PR makes an older evals run pointless.
+    concurrency:
+      group: evals-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,7 +32,18 @@ jobs:
 
   deploy:
     needs: evals
+    # Pull requests only run the evals; only main is ever deployed.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    # Only one deploy in flight at a time; don't cancel one that's already
+    # live-deploying just because another push came in.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
