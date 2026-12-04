@@ -1,7 +1,7 @@
 // Build-step eval runner: serves this static site locally, drives
 // evals.html in a real headless browser (via Playwright), and fails the
 // process if any scenario fails. Used by .github/workflows/deploy.yml to
-// gate the GitHub Pages deploy on the same evals the app ships with —
+// gate merges and the GitHub Pages deploy on the same evals the app ships with —
 // no separate test framework, just the page a human would open by hand.
 //
 // Retries once on failure: the evals hit live public services (Photon,
@@ -22,6 +22,7 @@ const RETRY_DELAY_MS = 20000;
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
 };
 
@@ -71,7 +72,9 @@ async function runOnce(browser) {
 const server = await startServer();
 console.log(`Serving ${ROOT} on http://localhost:${PORT}`);
 
-const browser = await chromium.launch();
+// PLAYWRIGHT_CHROMIUM_PATH lets a machine with its own Chromium build use it
+// instead of the one `npx playwright install` downloads (CI doesn't set it).
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined });
 
 try {
   let failedItems = await runOnce(browser);
