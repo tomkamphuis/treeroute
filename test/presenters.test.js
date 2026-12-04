@@ -4,11 +4,13 @@ import {
   MODE_LABELS,
   describeAlternative,
   describeDistance,
+  describeMap,
+  describeResultForScreenReader,
   describeTripSummary,
   legsIncludeCar,
   modeMayUseCar,
 } from "../src/presenters.js";
-import { AMSTERDAM, LONDON } from "./helpers.js";
+import { AMSTERDAM, BANGKOK, LONDON } from "./helpers.js";
 
 const routed = (km, ferryKm = 0) => ({ km, ferryKm });
 
@@ -69,6 +71,51 @@ describe("describeTripSummary", () => {
   });
   it("says round trip and pluralises travelers", () => {
     assert.match(describeTripSummary({ ...trip, travelers: 4, tripMultiplier: 2 }), /· 4 travelers · .* · round trip$/);
+  });
+});
+
+describe("describeMap", () => {
+  const trip = {
+    origin: AMSTERDAM,
+    destination: BANGKOK,
+    primaryMode: "car",
+    originAirport: null,
+    destinationAirport: null,
+  };
+  it("names both places", () => {
+    assert.equal(describeMap(trip), `Map of the route from ${AMSTERDAM.label} to ${BANGKOK.label}`);
+  });
+  it("adds the airports for a flight", () => {
+    const flight = {
+      ...trip,
+      primaryMode: "flight",
+      originAirport: { name: "Schiphol" },
+      destinationAirport: { name: "Suvarnabhumi" },
+    };
+    assert.match(describeMap(flight), /Bangkok, Thailand, flying from Schiphol to Suvarnabhumi$/);
+  });
+  it("leaves the airports out of a flight whose airports weren't found", () => {
+    assert.doesNotMatch(describeMap({ ...trip, primaryMode: "flight" }), /flying/);
+  });
+});
+
+describe("describeResultForScreenReader", () => {
+  it("leads with the totals, then the trip summary", () => {
+    const trip = {
+      origin: AMSTERDAM,
+      destination: LONDON,
+      travelers: 2,
+      primaryMode: "flight",
+      groundInfo: routed(null),
+      straightLineKm: 358,
+      tripMultiplier: 1,
+      totalKg: 200,
+      perPersonKg: 100,
+    };
+    assert.equal(
+      describeResultForScreenReader(trip),
+      `Result: 200 kg CO2e in total, 100 kg CO2e per person. ${describeTripSummary(trip)}.`,
+    );
   });
 });
 

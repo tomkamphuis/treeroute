@@ -28,6 +28,7 @@ npm run lint        # ESLint (bug-catching rules, no unsafe innerHTML) + Prettie
 npm run typecheck   # TypeScript checks the JSDoc types in the plain .js files (no build step)
 npm test            # unit tests for every function in src/, with a coverage gate (offline, ~2 s)
 npm run test:evals  # end-to-end scenarios against the live services in a headless browser
+npm run test:a11y   # axe-core accessibility audit + keyboard/screen-reader walk-through (services mocked)
 npm run check       # lint + typecheck + unit tests in one go
 npm run format      # fix formatting and auto-fixable lint findings
 ```

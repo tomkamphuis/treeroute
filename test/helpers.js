@@ -61,12 +61,14 @@ export const APP_HTML = `<!doctype html><html><body>
     <div id="carFuelField"><select id="carFuelSelect"><option value="unknown" selected>Unknown</option><option value="diesel">Diesel</option></select></div>
     <select id="tripTypeSelect"><option value="round" selected>Round</option><option value="oneway">One-way</option></select>
     <div id="errorBox" hidden></div>
+    <p id="resultsStatus"></p>
     <button type="submit" id="calculateBtn">Calculate</button>
   </form>
   <section id="results" hidden>
     <p id="resultsWarning" hidden></p>
     <div id="resultsSummary"></div>
     <div id="resultsNote"></div>
+    <div id="mapEmbed" role="img" aria-label="Map of the route"></div>
     <ul id="legsList"></ul>
     <div id="shortTripOptions" hidden><ul id="shortTripList"></ul></div>
     <div id="resultsTotal"></div>

@@ -1,8 +1,9 @@
 name: Checks and Deploy
 
-# Lint, unit tests and evals run on every pull request into main, so a
-# change can only be merged once all pass (main is protected and requires
-# the "lint", "unit-tests" and "evals" checks). Main is therefore always releasable:
+# Lint, unit tests, evals and the browser audit run on every pull request
+# into main, so a change can only be merged once all pass (main is
+# protected and requires the "lint", "unit-tests", "evals" and "audit"
+# checks). Main is therefore always releasable:
 # every push to main runs both again and deploys to GitHub Pages.
 on:
   pull_request:
@@ -66,13 +67,31 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:evals
 
+  # Browser audits of the real page with the outside services mocked:
+  # axe-core accessibility checks in every state a visitor can reach, plus
+  # a keyboard/screen-reader walk-through.
+  audit:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: audit-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:a11y
+
   # Packages the site for GitHub Pages. Kept in its own job, separate from
   # deploy (as in GitHub's own Pages workflow template): when the upload and
   # the deploy ran back to back in one job, deploy-pages sometimes looked
   # the artifact up before it was listed and failed with "No artifacts named
   # github-pages were found".
   build:
-    needs: [lint, unit-tests, evals]
+    needs: [lint, unit-tests, evals, audit]
     # Pull requests only run the checks; only main is ever deployed.
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest

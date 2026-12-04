@@ -8,43 +8,14 @@
 // OSRM, OurAirports) that occasionally rate-limit a burst of requests —
 // a transient 429 shouldn't block a deploy the way a real regression
 // should. A genuine bug fails both the first run and the retry.
-import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
-import { extname, join, normalize } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { chromium } from "playwright";
+import { startStaticServer } from "./static-server.mjs";
 
 const ROOT = process.cwd();
 const PORT = 8795;
 const EVAL_TIMEOUT_MS = 180000; // live geocoding/routing calls, not instant
 const RETRY_DELAY_MS = 20000;
-
-const MIME_TYPES = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".mjs": "text/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-};
-
-function startServer() {
-  const server = createServer(async (req, res) => {
-    try {
-      const urlPath = decodeURIComponent((req.url ?? "/").split("?")[0]);
-      const safePath = normalize(urlPath === "/" ? "/index.html" : urlPath).replace(/^(\.\.[/\\])+/, "");
-      const filePath = join(ROOT, safePath);
-      const data = await readFile(filePath);
-      res.writeHead(200, { "Content-Type": MIME_TYPES[extname(filePath)] || "application/octet-stream" });
-      res.end(data);
-    } catch {
-      res.writeHead(404);
-      res.end("Not found");
-    }
-  });
-  return new Promise((resolve) => {
-    server.listen(PORT, () => resolve(server));
-  });
-}
 
 // Runs the full eval suite once in a fresh page and returns the failing
 // items (empty array = clean pass).
@@ -72,7 +43,7 @@ async function runOnce(browser) {
   }
 }
 
-const server = await startServer();
+const server = await startStaticServer(PORT);
 console.log(`Serving ${ROOT} on http://localhost:${PORT}`);
 
 // PLAYWRIGHT_CHROMIUM_PATH lets a machine with its own Chromium build use it

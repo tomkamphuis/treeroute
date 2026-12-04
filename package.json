@@ -2,7 +2,7 @@
   "name": "treeroute",
   "private": true,
   "type": "module",
-  "description": "CI tooling only \u2014 the app itself is plain static HTML/CSS/JS (native ES modules) with no build step.",
+  "description": "CI tooling only — the app itself is plain static HTML/CSS/JS (native ES modules) with no build step.",
   "engines": {
     "node": ">=22.22"
   },
@@ -13,9 +13,11 @@
     "format": "prettier --write . && eslint --fix .",
     "typecheck": "tsc -p .",
     "check": "npm run lint && npm run typecheck && npm test",
-    "build:airports": "node scripts/build-airports.mjs"
+    "build:airports": "node scripts/build-airports.mjs",
+    "test:a11y": "node scripts/run-a11y.mjs"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.39.5",
     "@types/node": "^26.6.11",
     "eslint": "^9.39.5",
