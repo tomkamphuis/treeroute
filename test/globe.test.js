@@ -24,6 +24,10 @@ describe("buildGlobeData", () => {
     ]);
   });
 
+  it("draws a bus trip in its own colour", () => {
+    assert.equal(buildGlobeData(AMSTERDAM, ROTTERDAM, "bus").arcs[0].color, GLOBE_COLORS.modeArcs.bus);
+  });
+
   it("uses the generic ground colour for a mode without its own", () => {
     assert.equal(buildGlobeData(AMSTERDAM, ROTTERDAM, "hovercraft").arcs[0].color, GLOBE_COLORS.groundArc);
   });

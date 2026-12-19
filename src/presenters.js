@@ -4,7 +4,7 @@
 import { FERRY_DETOUR_FACTOR } from "./emissions.js";
 import { countLabel, formatKg } from "./format.js";
 
-export const MODE_LABELS = { car: "Driving", train: "The train", flight: "Flying", ferry: "The ferry" };
+export const MODE_LABELS = { car: "Driving", train: "The train", bus: "The bus", flight: "Flying", ferry: "The ferry" };
 
 // "539 km by road (412 km direct)" and friends.
 export function describeDistance({ primaryMode, groundInfo, straightLineKm }) {
@@ -12,9 +12,11 @@ export function describeDistance({ primaryMode, groundInfo, straightLineKm }) {
   if (primaryMode === "flight") return `${direct} distance`;
   if (primaryMode === "ferry") return `${(straightLineKm * FERRY_DETOUR_FACTOR).toFixed(0)} km by ferry (${direct})`;
   // The "incl. ferry" note only makes sense when the ferry portion is split
-  // into its own leg, i.e. for car mode — not train, where the whole
-  // distance is costed as rail regardless of how OSRM's car graph got there.
-  const noteFerry = primaryMode === "car" && groundInfo.ferryKm > 1;
+  // into its own leg: any crossing for a car, a real sea ferry (not the
+  // tunnel shuttle) for a bus — never for the train, whose crossing is
+  // noted in its own caveat instead.
+  const seaFerryKm = (groundInfo.ferryKm || 0) - (groundInfo.shuttleKm || 0);
+  const noteFerry = (primaryMode === "car" && groundInfo.ferryKm > 1) || (primaryMode === "bus" && seaFerryKm > 1);
   const roadKm = groundInfo.km ?? straightLineKm;
   return `${roadKm.toFixed(0)} km by road${noteFerry ? " (incl. ferry)" : ""} (${direct})`;
 }
@@ -64,7 +66,7 @@ export function legsIncludeCar(legs) {
 
 // Before calculating, a guess from the selected mode alone: Ferry mode
 // never uses the fuel (even "with a car" ferry travel has its own fixed
-// per-passenger factor), and Train mode never has a car leg.
+// per-passenger factor), and Train and Bus mode never have a car leg.
 export function modeMayUseCar(mode) {
-  return mode !== "train" && mode !== "ferry";
+  return mode !== "train" && mode !== "bus" && mode !== "ferry";
 }

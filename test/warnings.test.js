@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { BUS_FEASIBLE_MAX_KM } from "../src/comparison.js";
 import { FERRY_PLAUSIBLE_MAX_KM, LOCAL_TRAIN_CAVEAT_MAX_KM, feasibilityWarning } from "../src/warnings.js";
 
 const routed = (mode, km, extra = {}) => ({
@@ -84,6 +85,27 @@ describe("feasibilityWarning — car and train", () => {
   });
   it("is null for a longer train trip", () => {
     assert.equal(feasibilityWarning(routed("train", LOCAL_TRAIN_CAVEAT_MAX_KM + 1)), null);
+  });
+});
+
+describe("feasibilityWarning — bus", () => {
+  it("notes that no bus line is confirmed for a normal bus trip", () => {
+    const w = feasibilityWarning(routed("bus", 600));
+    assert.equal(w.level, "info");
+    assert.match(w.text, /can't confirm a bus or coach line/);
+  });
+  it("explains the ferry on a bus route that crosses the sea", () => {
+    const w = feasibilityWarning(routed("bus", 900, { hasFerryCrossing: true }));
+    assert.match(w.text, /coaches take the ferry/);
+  });
+  it("warns about an unrealistic bus distance", () => {
+    const w = feasibilityWarning(routed("bus", BUS_FEASIBLE_MAX_KM + 1));
+    assert.equal(w.level, "warning");
+    assert.match(w.text, /isn't a realistic direct bus journey/);
+  });
+  it("gives the no-route and estimated-distance notes priority, like other ground modes", () => {
+    assert.match(feasibilityWarning({ ...routed("bus", 50), groundSource: "no-route" }).text, /No drivable/);
+    assert.match(feasibilityWarning({ ...routed("bus", 50), groundSource: "estimated" }).text, /is estimated/);
   });
 });
 
