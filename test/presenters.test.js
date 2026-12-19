@@ -14,6 +14,40 @@ import { AMSTERDAM, BANGKOK, LONDON } from "./helpers.js";
 
 const routed = (km, ferryKm = 0) => ({ km, ferryKm });
 
+describe("describeDistance — bus", () => {
+  it("shows the road distance", () => {
+    assert.equal(
+      describeDistance({ primaryMode: "bus", groundInfo: routed(512.4), straightLineKm: 430 }),
+      "512 km by road (430 km direct)",
+    );
+  });
+  it("notes a sea ferry, which is its own leg", () => {
+    assert.match(
+      describeDistance({ primaryMode: "bus", groundInfo: routed(900, 100), straightLineKm: 700 }),
+      /by road \(incl\. ferry\)/,
+    );
+  });
+  it("doesn't note the tunnel shuttle, which is costed as road", () => {
+    assert.doesNotMatch(
+      describeDistance({
+        primaryMode: "bus",
+        groundInfo: { ...routed(540, 50), shuttleKm: 50 },
+        straightLineKm: 358,
+      }),
+      /incl\. ferry/,
+    );
+  });
+});
+
+describe("describeAlternative — bus", () => {
+  it("suggests the bus in plain words", () => {
+    assert.equal(
+      describeAlternative({ mode: "bus", totalKg: 20, savingsPct: 0.8 }, "car", 100),
+      "💡 The bus instead of driving would cut this trip's footprint by about 80% (20 kg CO2e instead of 100 kg CO2e).",
+    );
+  });
+});
+
 describe("describeDistance", () => {
   it("shows the direct distance for a flight", () => {
     assert.equal(
@@ -151,8 +185,9 @@ describe("legsIncludeCar", () => {
 });
 
 describe("modeMayUseCar", () => {
-  it("is false for train and ferry", () => {
+  it("is false for train, bus and ferry", () => {
     assert.equal(modeMayUseCar("train"), false);
+    assert.equal(modeMayUseCar("bus"), false);
     assert.equal(modeMayUseCar("ferry"), false);
   });
   it("is true for modes that can involve a car", () => {

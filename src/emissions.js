@@ -38,8 +38,16 @@ export const CAR_SEATS_PER_VEHICLE = 5; // one car per 5 travelers, beyond that 
 export const TRAIN_DOMESTIC_KG_PER_PAX_KM = 0.03;
 export const TRAIN_INTERNATIONAL_KG_PER_PAX_KM = 0.024;
 
-// Bus: per PASSENGER-km, average fleet, fuel unknown.
+// Bus: per PASSENGER-km, average fleet, fuel unknown. City/regional
+// buses — stop-start, often far from full.
 export const BUS_KG_PER_PAX_KM = 0.104;
+// Coach (touringcar / long-distance bus), diesel: per PASSENGER-km, same
+// NL list (2026, well-to-wheel). Motorway driving with high occupancy makes
+// it far cleaner per passenger than a city bus — and slightly cleaner than
+// the train.
+export const COACH_KG_PER_PAX_KM = 0.019;
+// A bus trip longer than this (one way, whole route) is taken by coach.
+export const COACH_MIN_KM = 100;
 
 // Flight: per PASSENGER-km, by distance class on the great-circle distance
 // itself (not the detour-inflated one) — short-haul is disproportionately
@@ -182,6 +190,33 @@ export function busLeg(distanceKm, travelers) {
   };
 }
 
+export function coachLeg(distanceKm, travelers) {
+  assertNonNegativeNumber(distanceKm, "distanceKm");
+  assertPositiveInteger(travelers, "travelers");
+  return {
+    icon: "🚌",
+    mode: "Coach",
+    distanceKm,
+    detail: `${COACH_KG_PER_PAX_KM} kg CO2e/passenger-km (coach) × ${distanceKm.toFixed(0)} km × ${travelersText(
+      travelers,
+    )}`,
+    totalKg: COACH_KG_PER_PAX_KM * distanceKm * travelers,
+  };
+}
+
+// The bus leg for a trip of `tripKm` (the whole one-way route): a coach
+// for long distances, a city/regional bus otherwise. `distanceKm` can be
+// shorter than the trip when a ferry crossing is split off.
+/**
+ * @param {number} distanceKm
+ * @param {number} travelers
+ * @param {number} [tripKm]
+ * @returns {Leg}
+ */
+export function busTripLeg(distanceKm, travelers, tripKm = distanceKm) {
+  return tripKm > COACH_MIN_KM ? coachLeg(distanceKm, travelers) : busLeg(distanceKm, travelers);
+}
+
 // Walking/cycling is 0 kg in the use phase (a regular bicycle; e-bikes
 // aren't modeled).
 export function walkBikeLeg(distanceKm) {
@@ -267,10 +302,16 @@ export function isInternationalTrip(origin, destination) {
 // factor, no car-sharing discount); a ferry reached by train is a foot
 // passenger instead.
 export function groundModeLegs({ groundInfo, straightLineKm, travelers, mode, carFuelInfo, isInternationalTrain }) {
-  if (mode !== "car" && mode !== "train") throw new RangeError(`groundModeLegs needs mode car or train, got ${mode}`);
+  if (mode !== "car" && mode !== "train" && mode !== "bus") {
+    throw new RangeError(`groundModeLegs needs mode car, train or bus, got ${mode}`);
+  }
   const isCar = mode === "car";
-  const landLeg = (km) =>
-    isCar ? carLeg("Car", km, travelers, carFuelInfo) : trainLeg(km, travelers, isInternationalTrain);
+  const tripKm = groundInfo.km ?? straightLineKm;
+  const landLeg = (km) => {
+    if (isCar) return carLeg("Car", km, travelers, carFuelInfo);
+    if (mode === "bus") return busTripLeg(km, travelers, tripKm);
+    return trainLeg(km, travelers, isInternationalTrain);
+  };
 
   const carKm = groundInfo.carKm ?? 0;
   const shuttleKm = groundInfo.shuttleKm || 0;
@@ -280,6 +321,9 @@ export function groundModeLegs({ groundInfo, straightLineKm, travelers, mode, ca
   // train, that same tunnel crossing is just more rail (a passenger train
   // takes Eurostar through the adjacent tunnel, no separate boarding) — so
   // only a real sea ferry (the non-shuttle remainder) is split out here.
+  // A coach is costed like the train: its passengers' share of a tunnel
+  // shuttle is negligible next to the road, and on a sea ferry each one
+  // counts as a foot passenger (the coach itself is shared by dozens).
   const ferryKm = isCar ? routedFerryKm : routedFerryKm - shuttleKm;
   const landKm = isCar ? carKm : carKm + shuttleKm;
 
