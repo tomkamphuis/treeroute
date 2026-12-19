@@ -33,7 +33,9 @@ import { feasibilityWarning } from "./warnings.js";
 
 export const CAR_DIRECT_MAX_KM = 300;
 export const TRAIN_DIRECT_MAX_KM = 1000;
-export const MODES = ["car", "train", "ferry", "flight"];
+// Auto never picks the bus; it's offered as a choice and as a greener
+// alternative (see findGreenerAlternative).
+export const MODES = ["car", "train", "bus", "ferry", "flight"];
 export const TRIP_MULTIPLIERS = { oneway: 1, round: 2 };
 // Two places closer than this are effectively the same place.
 export const MIN_TRIP_KM = 1;

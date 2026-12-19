@@ -1,10 +1,12 @@
 // ---- Alternatives -------------------------------------------------------------
-import { applyTripMultiplier, busLeg, carLeg, trainLeg, walkBikeLeg } from "./emissions.js";
+import { applyTripMultiplier, busLeg, busTripLeg, carLeg, trainLeg, walkBikeLeg } from "./emissions.js";
 
 // Beyond these distances the mode is no longer a realistic option, so it's
 // left out of the comparison (and flagged when chosen anyway).
 export const CAR_FEASIBLE_MAX_KM = 1500;
 export const TRAIN_FEASIBLE_MAX_KM = 2500;
+// Long-distance coaches run overnight routes of well over a day's drive.
+export const BUS_FEASIBLE_MAX_KM = 2000;
 
 // Only surface an alternative if it actually saves a meaningful amount.
 export const ALT_MIN_SAVINGS_PCT = 0.15;
@@ -37,7 +39,7 @@ export const WALK_MAX_KM = 5;
 
 /**
  * @param {ScenarioInput} input
- * @returns {{ car?: number, train?: number }}
+ * @returns {{ car?: number, train?: number, bus?: number }}
  */
 export function scenarioTotals({ groundKm, travelers, carFuelInfo, isInternationalTrain, tripMultiplier }) {
   const scenarios = {};
@@ -47,6 +49,9 @@ export function scenarioTotals({ groundKm, travelers, carFuelInfo, isInternation
   }
   if (groundKm <= TRAIN_FEASIBLE_MAX_KM) {
     scenarios.train = trainLeg(groundKm, travelers, isInternationalTrain).totalKg * tripMultiplier;
+  }
+  if (groundKm <= BUS_FEASIBLE_MAX_KM) {
+    scenarios.bus = busTripLeg(groundKm, travelers).totalKg * tripMultiplier;
   }
   return scenarios;
 }

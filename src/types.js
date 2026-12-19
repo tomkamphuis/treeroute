@@ -22,7 +22,7 @@
  */
 
 /**
- * @typedef {"car" | "train" | "ferry" | "flight"} Mode
+ * @typedef {"car" | "train" | "bus" | "ferry" | "flight"} Mode
  * @typedef {Mode | "auto"} ModeChoice
  * @typedef {"oneway" | "round"} TripType
  */
