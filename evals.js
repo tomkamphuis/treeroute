@@ -68,6 +68,32 @@ const SCENARIOS = [
     },
   },
   {
+    id: "coach-to-london-through-tunnel",
+    description:
+      "Bus mode: Amsterdam → London is a long-distance coach trip (coach factor, not the city-bus one), and the Channel Tunnel shuttle is costed as part of the road, not as a separate ferry leg.",
+    async run() {
+      const ctx = await runTrip("Amsterdam, Netherlands", "London, United Kingdom", { mode: "bus" });
+      if (ctx.primaryMode !== "bus") return fail(`expected mode "bus", got "${ctx.primaryMode}"`);
+      const modes = ctx.legs.map((l) => l.mode);
+      if (modes.join() !== "Coach") return fail(`expected a single Coach leg, got [${modes.join(", ")}]`);
+      return pass(`one coach leg, ${ctx.legs[0].distanceKm.toFixed(0)} km`);
+    },
+  },
+  {
+    id: "long-drive-offers-a-greener-ground-alternative",
+    description:
+      "With the bus in the comparison, a long drive (Amsterdam → Paris by car) must still get a greener alternative suggested, and Auto must never pick the bus by itself.",
+    async run() {
+      const car = await runTrip("Amsterdam, Netherlands", "Paris, France", { mode: "car" });
+      if (!car.alternative) return fail("expected a greener alternative to driving, got none");
+      if (!["bus", "train"].includes(car.alternative.mode))
+        return fail(`expected bus or train as the alternative, got "${car.alternative.mode}"`);
+      const auto = await runTrip("Amsterdam, Netherlands", "Paris, France", { mode: "auto" });
+      if (auto.primaryMode === "bus") return fail("Auto picked the bus");
+      return pass(`alternative: ${car.alternative.mode}; auto: ${auto.primaryMode}`);
+    },
+  },
+  {
     id: "short-local-train-gets-caveat",
     description:
       "Reported bug: Wierden → Dwingeloo (manual Train) presents as a plain train option, but no direct line connects these two small towns. The app has no way to verify that, so it must say so rather than imply a confirmed route.",

@@ -2,7 +2,7 @@
 // When the chosen mode isn't realistic for this trip, or part of the route
 // had to be estimated, warn that the numbers are illustrative rather than a
 // real travel option.
-import { CAR_FEASIBLE_MAX_KM, TRAIN_FEASIBLE_MAX_KM } from "./comparison.js";
+import { BUS_FEASIBLE_MAX_KM, CAR_FEASIBLE_MAX_KM, TRAIN_FEASIBLE_MAX_KM } from "./comparison.js";
 
 // Manually choosing Ferry has no way to confirm a real crossing exists for
 // the chosen places at all — there's no ferry-route dataset behind it, just
@@ -54,6 +54,25 @@ function ferryWarning({ straightLineKm }) {
   );
 }
 
+const GROUND_MODES = {
+  car: { feasibleMax: CAR_FEASIBLE_MAX_KM, noun: "car trip" },
+  train: { feasibleMax: TRAIN_FEASIBLE_MAX_KM, noun: "train journey" },
+  bus: { feasibleMax: BUS_FEASIBLE_MAX_KM, noun: "bus journey" },
+};
+
+// As with rail, there's no timetable API behind a bus trip: the road route
+// stands in for the bus route, and nothing confirms a line exists.
+function busCaveat(hasFerryCrossing) {
+  if (hasFerryCrossing) {
+    return info(
+      "This route needs a sea crossing: coaches take the ferry, which the Ferry leg below covers. Bus distance follows the road route — the app can't confirm a coach line actually serves these places.",
+    );
+  }
+  return info(
+    "Bus distance follows the road route — the app can't confirm a bus or coach line actually connects these two places.",
+  );
+}
+
 function groundWarning({ mode, groundKm, groundSource, straightLineKm, hasFerryCrossing }) {
   if (groundSource === "no-route") {
     return warning(
@@ -63,12 +82,10 @@ function groundWarning({ mode, groundKm, groundSource, straightLineKm, hasFerryC
   // The distance the legs were actually costed on: the routed/estimated road
   // distance, or straight-line when the trip was too long to route at all.
   const usedKm = groundKm ?? straightLineKm;
-  const feasibleMax = mode === "car" ? CAR_FEASIBLE_MAX_KM : TRAIN_FEASIBLE_MAX_KM;
+  const { feasibleMax, noun } = GROUND_MODES[mode];
   if (usedKm > feasibleMax) {
     return warning(
-      `${usedKm.toFixed(0)} km in one go isn't a realistic direct ${
-        mode === "car" ? "car trip" : "train journey"
-      } — treat this as an illustrative estimate only.`,
+      `${usedKm.toFixed(0)} km in one go isn't a realistic direct ${noun} — treat this as an illustrative estimate only.`,
     );
   }
   if (groundSource === "estimated") {
@@ -78,6 +95,7 @@ function groundWarning({ mode, groundKm, groundSource, straightLineKm, hasFerryC
       )} km) is estimated from straight-line distance rather than an actual route.`,
     );
   }
+  if (mode === "bus") return busCaveat(hasFerryCrossing);
   if (mode !== "train") return null;
   // A real (non-shuttle) ferry leg means this trip genuinely can't be done
   // by train alone — there's no rail link across open sea, so the generic
@@ -108,6 +126,7 @@ export function feasibilityWarning(input) {
       return ferryWarning(input);
     case "car":
     case "train":
+    case "bus":
       return groundWarning(input);
     default:
       throw new RangeError(`unknown mode: ${input.mode}`);

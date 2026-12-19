@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   ALT_MIN_SAVINGS_PCT,
+  BUS_FEASIBLE_MAX_KM,
   CAR_FEASIBLE_MAX_KM,
   SHORT_TRIP_MAX_KM,
   TRAIN_FEASIBLE_MAX_KM,
@@ -10,20 +11,30 @@ import {
   findGreenerAlternative,
   scenarioTotals,
 } from "../src/comparison.js";
-import { resolveCarFuelInfo } from "../src/emissions.js";
+import { BUS_KG_PER_PAX_KM, COACH_KG_PER_PAX_KM, resolveCarFuelInfo } from "../src/emissions.js";
 
 const avgCar = resolveCarFuelInfo("unknown");
 const input = { travelers: 1, carFuelInfo: avgCar, isInternationalTrain: false, tripMultiplier: 1 };
 
 describe("scenarioTotals", () => {
-  it("includes car and train within both feasible ranges", () => {
+  it("includes car, train and bus within their feasible ranges", () => {
     const totals = scenarioTotals({ ...input, groundKm: 100 });
-    assert.deepEqual(Object.keys(totals).sort(), ["car", "train"]);
+    assert.deepEqual(Object.keys(totals).sort(), ["bus", "car", "train"]);
     assert.ok(Math.abs(totals.car - 19) < 1e-9);
     assert.ok(Math.abs(totals.train - 3) < 1e-9);
+    assert.ok(Math.abs(totals.bus - BUS_KG_PER_PAX_KM * 100) < 1e-9, "100 km is still a regional bus");
   });
-  it("drops the car beyond its feasible range but keeps the train", () => {
-    assert.deepEqual(Object.keys(scenarioTotals({ ...input, groundKm: CAR_FEASIBLE_MAX_KM + 1 })), ["train"]);
+  it("costs a longer bus trip as a coach", () => {
+    assert.ok(Math.abs(scenarioTotals({ ...input, groundKm: 600 }).bus - COACH_KG_PER_PAX_KM * 600) < 1e-9);
+  });
+  it("drops the car beyond its feasible range but keeps train and bus", () => {
+    assert.deepEqual(Object.keys(scenarioTotals({ ...input, groundKm: CAR_FEASIBLE_MAX_KM + 1 })).sort(), [
+      "bus",
+      "train",
+    ]);
+  });
+  it("drops the bus beyond its feasible range but keeps the train", () => {
+    assert.deepEqual(Object.keys(scenarioTotals({ ...input, groundKm: BUS_FEASIBLE_MAX_KM + 1 })), ["train"]);
   });
   it("drops both beyond the train's feasible range", () => {
     assert.deepEqual(scenarioTotals({ ...input, groundKm: TRAIN_FEASIBLE_MAX_KM + 1 }), {});
@@ -56,6 +67,26 @@ describe("findGreenerAlternative", () => {
   });
   it("picks the lowest of several cheaper alternatives", () => {
     const alt = findGreenerAlternative({ ...input, primaryMode: "flight", primaryTotalKg: 500, groundKm: 100 });
+    assert.equal(alt.mode, "train");
+  });
+  it("considers the bus alongside the train and picks whichever is lowest", () => {
+    const totals = scenarioTotals({ ...input, groundKm: 600 });
+    const alt = findGreenerAlternative({ ...input, primaryMode: "car", primaryTotalKg: totals.car, groundKm: 600 });
+    assert.equal(alt.totalKg, Math.min(totals.train, totals.bus));
+    assert.equal(alt.mode, totals.bus < totals.train ? "bus" : "train");
+  });
+  it("suggests the bus when it's the only cheaper option", () => {
+    // Beyond driving range, and the train is the primary: only the bus is left to compare.
+    const alt = findGreenerAlternative({
+      ...input,
+      primaryMode: "train",
+      primaryTotalKg: 100,
+      groundKm: CAR_FEASIBLE_MAX_KM + 1,
+    });
+    assert.equal(alt.mode, "bus");
+  });
+  it("can suggest an alternative to a bus trip, never the bus itself", () => {
+    const alt = findGreenerAlternative({ ...input, primaryMode: "bus", primaryTotalKg: 10.4, groundKm: 100 });
     assert.equal(alt.mode, "train");
   });
   it("returns null without a road distance", () => {

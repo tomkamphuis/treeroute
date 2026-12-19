@@ -10,7 +10,7 @@ export const GLOBE_COLORS = {
   airport: "#94a3b8",
   groundArc: "#5eead4",
   flightArc: "#fbbf24",
-  modeArcs: { car: "#38bdf8", train: "#34d399", ferry: "#60a5fa" },
+  modeArcs: { car: "#38bdf8", train: "#34d399", bus: "#c084fc", ferry: "#60a5fa" },
 };
 
 function toPoint(place, color, label) {
