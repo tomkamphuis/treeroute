@@ -7,7 +7,8 @@
 // so they don't silently regress.
 
 import { formatAbsorbYears, formatTreeMagnitude } from "./src/format.js";
-import { searchPlaces } from "./src/places.js";
+import { fetchWithTimeout } from "./src/http.js";
+import { buildPlaceSearchUrl, GEOCODE_TIMEOUT_MS, parsePhotonResponse } from "./src/places.js";
 import { computeTreeCompensation } from "./src/trees.js";
 import { calculateTrip } from "./src/trip.js";
 
@@ -18,15 +19,46 @@ function fail(message) {
   return { ok: false, message };
 }
 
+const GEOCODE_ATTEMPTS = 3;
+const GEOCODE_RETRY_DELAY_MS = 3000;
+
+// Photon is a fair-use public service and sometimes refuses or stalls a
+// request from shared CI runners. The app's searchPlaces() swallows that
+// into "no suggestions", which hid the cause in CI; here a failed lookup is
+// retried with backoff and, if it keeps failing, reported with its reason.
+async function geocode(query) {
+  let lastError;
+  for (let attempt = 1; attempt <= GEOCODE_ATTEMPTS; attempt++) {
+    try {
+      // Retries must wait for the previous attempt, so awaiting in the loop is the point.
+      const places = parsePhotonResponse(
+        // eslint-disable-next-line no-await-in-loop
+        await fetchWithTimeout(buildPlaceSearchUrl(query), {
+          timeoutMs: GEOCODE_TIMEOUT_MS,
+          headers: { Accept: "application/json" },
+        }),
+      );
+      if (places.length) return places;
+      lastError = new Error("Photon returned no places");
+    } catch (err) {
+      lastError = err;
+    }
+    if (attempt < GEOCODE_ATTEMPTS) {
+      // eslint-disable-next-line no-await-in-loop
+      await new Promise((resolve) => {
+        setTimeout(resolve, GEOCODE_RETRY_DELAY_MS * attempt);
+      });
+    }
+  }
+  throw new Error(`No geocoding result for "${query}" after ${GEOCODE_ATTEMPTS} attempts: ${lastError}`);
+}
+
 // Geocodes both queries (first result, like picking the top suggestion) and
 // runs the exact same calculation the app runs for a submission.
 async function runTrip(originQuery, destinationQuery, opts = {}) {
-  const [originResults, destinationResults] = await Promise.all([
-    searchPlaces(originQuery),
-    searchPlaces(destinationQuery),
-  ]);
-  if (!originResults.length) throw new Error(`No geocoding result for origin: "${originQuery}"`);
-  if (!destinationResults.length) throw new Error(`No geocoding result for destination: "${destinationQuery}"`);
+  // One after the other, not in parallel, to stay gentle on Photon.
+  const originResults = await geocode(originQuery);
+  const destinationResults = await geocode(destinationQuery);
 
   return calculateTrip({
     origin: originResults[0],
@@ -65,6 +97,32 @@ const SCENARIOS = [
       if (!ferryLeg.detail.includes("passenger with car"))
         return fail(`expected a "passenger with car" ferry leg, got: ${ferryLeg.detail}`);
       return pass(`car + shuttle ferry (${ferryLeg.distanceKm.toFixed(0)} km)`);
+    },
+  },
+  {
+    id: "coach-to-london-through-tunnel",
+    description:
+      "Bus mode: Amsterdam → London is a long-distance coach trip (coach factor, not the city-bus one), and the Channel Tunnel shuttle is costed as part of the road, not as a separate ferry leg.",
+    async run() {
+      const ctx = await runTrip("Amsterdam, Netherlands", "London, United Kingdom", { mode: "bus" });
+      if (ctx.primaryMode !== "bus") return fail(`expected mode "bus", got "${ctx.primaryMode}"`);
+      const modes = ctx.legs.map((l) => l.mode);
+      if (modes.join() !== "Coach") return fail(`expected a single Coach leg, got [${modes.join(", ")}]`);
+      return pass(`one coach leg, ${ctx.legs[0].distanceKm.toFixed(0)} km`);
+    },
+  },
+  {
+    id: "long-drive-offers-a-greener-ground-alternative",
+    description:
+      "With the bus in the comparison, a long drive (Amsterdam → Paris by car) must still get a greener alternative suggested, and Auto must never pick the bus by itself.",
+    async run() {
+      const car = await runTrip("Amsterdam, Netherlands", "Paris, France", { mode: "car" });
+      if (!car.alternative) return fail("expected a greener alternative to driving, got none");
+      if (!["bus", "train"].includes(car.alternative.mode))
+        return fail(`expected bus or train as the alternative, got "${car.alternative.mode}"`);
+      const auto = await runTrip("Amsterdam, Netherlands", "Paris, France", { mode: "auto" });
+      if (auto.primaryMode === "bus") return fail("Auto picked the bus");
+      return pass(`alternative: ${car.alternative.mode}; auto: ${auto.primaryMode}`);
     },
   },
   {

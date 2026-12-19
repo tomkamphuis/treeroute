@@ -17,7 +17,7 @@ const osrmCalls = (calls) => calls.filter((c) => c.url.startsWith("https://route
 beforeEach(() => resetAirportCache());
 
 describe("use case: picking a transport mode", () => {
-  it("Auto flies a long trip and suggests the train when that's much greener", async (t) => {
+  it("Auto flies a long trip and suggests the greenest ground option (the coach)", async (t) => {
     stubServices(t, { routeKm: 1500, places: [] });
     const trip = await calculateTrip({ origin: AMSTERDAM, destination: BARCELONA, travelers: 1, mode: "auto" });
     assert.equal(trip.primaryMode, "flight");
@@ -25,7 +25,9 @@ describe("use case: picking a transport mode", () => {
       trip.legs.map((l) => l.mode),
       ["Car to Schiphol", "Flight", "Car from Barcelona El Prat"],
     );
-    assert.equal(trip.alternative.mode, "train");
+    // Per the NL list, a diesel coach (0.019) undercuts even the
+    // international train (0.024) per passenger-km.
+    assert.equal(trip.alternative.mode, "bus");
     assert.match(describeTripSummary(trip), /km direct distance/);
   });
 
@@ -88,6 +90,62 @@ describe("use case: the Channel Tunnel (Eurostar vs. Le Shuttle)", () => {
     assert.match(trip.legs[0].detail, /international/);
     assert.equal(trip.warning, null);
     assert.doesNotMatch(describeTripSummary(trip), /incl\. ferry/);
+  });
+});
+
+describe("use case: going by bus", () => {
+  it("Bus mode over a long distance is a coach trip, with a no-timetable note", async (t) => {
+    stubServices(t, { routeKm: 1500 });
+    const trip = await calculateTrip({ origin: AMSTERDAM, destination: BARCELONA, travelers: 2, mode: "bus" });
+    assert.equal(trip.primaryMode, "bus");
+    assert.deepEqual(
+      trip.legs.map((l) => [l.mode, l.distanceKm]),
+      [["Coach", 1500]],
+    );
+    assert.match(trip.warning.text, /can't confirm a bus or coach line/);
+    assert.match(describeTripSummary(trip), /2 travelers · 1500 km by road/);
+  });
+
+  it("Bus mode over a short distance is a city/regional bus", async (t) => {
+    stubServices(t, { routeKm: 78 });
+    const trip = await calculateTrip({ origin: AMSTERDAM, destination: ROTTERDAM, travelers: 1, mode: "bus" });
+    assert.deepEqual(
+      trip.legs.map((l) => l.mode),
+      ["Bus"],
+    );
+  });
+
+  it("a coach to London goes through the tunnel as one road leg", async (t) => {
+    stubServices(t, { routeKm: 540, ferrySteps: [{ distance: 50000, name: "Le Shuttle" }] });
+    const trip = await calculateTrip({ origin: AMSTERDAM, destination: LONDON, travelers: 1, mode: "bus" });
+    assert.deepEqual(
+      trip.legs.map((l) => [l.mode, l.distanceKm]),
+      [["Coach", 540]],
+    );
+  });
+
+  it("a coach across open sea gets a foot-passenger ferry leg and says so", async (t) => {
+    stubServices(t, { routeKm: 900, ferrySteps: [{ distance: 100000, name: "Hoek van Holland – Harwich" }] });
+    const trip = await calculateTrip({ origin: AMSTERDAM, destination: LONDON, travelers: 1, mode: "bus" });
+    assert.deepEqual(
+      trip.legs.map((l) => l.mode),
+      ["Coach", "Ferry"],
+    );
+    assert.match(trip.legs[1].detail, /foot passenger/);
+    assert.match(trip.warning.text, /coaches take the ferry/);
+  });
+
+  it("Auto never picks the bus, but a long drive can get it as the greener alternative", async (t) => {
+    stubServices(t, { routeKm: 250 });
+    const trip = await calculateTrip({ origin: AMSTERDAM, destination: LONDON, travelers: 1, mode: "auto" });
+    assert.equal(trip.primaryMode, "car");
+    assert.ok(["bus", "train"].includes(trip.alternative.mode));
+  });
+
+  it("a bus trip can get the train suggested when that's greener", async (t) => {
+    stubServices(t, { routeKm: 78 });
+    const trip = await calculateTrip({ origin: AMSTERDAM, destination: ROTTERDAM, travelers: 1, mode: "bus" });
+    assert.equal(trip.alternative.mode, "train", "a regional bus is dirtier per km than the train");
   });
 });
 
@@ -237,6 +295,15 @@ describe("use case: the real index.html boots", () => {
 
   it("watches the map box for size changes and requests the map texture", () => {
     assert.deepEqual(observed, [window.document.getElementById("mapEmbed")]);
+  });
+
+  it("offers Bus / coach in the real form and hides the car fuel for it", () => {
+    const doc = window.document;
+    const select = doc.getElementById("modeSelect");
+    assert.ok([...select.options].some((o) => o.value === "bus" && o.textContent === "Bus / coach"));
+    select.value = "bus";
+    select.dispatchEvent(new window.Event("change"));
+    assert.equal(doc.getElementById("carFuelField").hidden, true);
   });
 
   it("hides the car fuel field when Train is chosen in the real form", () => {

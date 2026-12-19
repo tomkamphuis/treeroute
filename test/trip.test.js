@@ -32,6 +32,9 @@ describe("chooseAutoMode", () => {
     assert.equal(chooseAutoMode(null), "flight");
     assert.equal(chooseAutoMode(undefined), "flight");
   });
+  it("never picks the bus: it's offered as a choice and an alternative only", () => {
+    for (const km of [5, 50, 250, 800, 1500, null]) assert.notEqual(chooseAutoMode(km), "bus");
+  });
 });
 
 describe("resolvePrimaryMode", () => {
@@ -41,10 +44,10 @@ describe("resolvePrimaryMode", () => {
     assert.equal(resolvePrimaryMode("", null), "flight");
   });
   it("keeps an explicit mode", () => {
-    for (const mode of ["car", "train", "ferry", "flight"]) assert.equal(resolvePrimaryMode(mode, 50), mode);
+    for (const mode of ["car", "train", "bus", "ferry", "flight"]) assert.equal(resolvePrimaryMode(mode, 50), mode);
   });
   it("rejects an unknown mode", () => {
-    assert.throws(() => resolvePrimaryMode("bus", 50), { name: "RangeError", message: /bus/ });
+    assert.throws(() => resolvePrimaryMode("tram", 50), { name: "RangeError", message: /tram/ });
   });
 });
 
