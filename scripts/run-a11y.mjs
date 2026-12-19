@@ -8,6 +8,9 @@
 // walk-through then checks what a screen reader user would get: roles,
 // names, the highlighted option, and the announcements.
 //
+// Every state is also checked for reflow (WCAG 1.4.10): nothing may stick
+// out sideways, down to a 320px-wide phone.
+//
 // Place search and routing are answered with canned responses, so the
 // audit is deterministic and never depends on the live services (the evals
 // cover those).
@@ -21,6 +24,7 @@ const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best
 const VIEWPORTS = {
   desktop: { width: 1280, height: 900 },
   phone: { width: 390, height: 844 },
+  "small phone": { width: 320, height: 640 },
 };
 
 const PLACES = {
@@ -75,13 +79,29 @@ async function pickPlace(page, inputSelector, query) {
   await page.keyboard.press("Enter");
 }
 
-async function calculate(page, from, to, mode) {
+async function calculate(page, from, to, mode, { travelers = 1, tripType = "round" } = {}) {
   await page.goto(`http://localhost:${PORT}/`);
   await pickPlace(page, "#originInput", from);
   await pickPlace(page, "#destinationInput", to);
   await page.selectOption("#modeSelect", mode);
+  await page.fill("#travelersInput", String(travelers));
+  await page.selectOption("#tripTypeSelect", tripType);
   await page.click("#calculateBtn");
   await page.waitForSelector("#results:not([hidden])");
+}
+
+// What sticks out past the right edge, in CSS px (0 = fits). body has
+// overflow-x: hidden, which hides the scrollbar in Chromium but not on iOS
+// Safari, so it's lifted while measuring to see what a phone would scroll.
+async function horizontalOverflow(page) {
+  return page.evaluate(() => {
+    const { body, documentElement } = globalThis.document; // runs in the page
+    const before = body.style.overflowX;
+    body.style.overflowX = "visible";
+    const overflow = documentElement.scrollWidth - documentElement.clientWidth;
+    body.style.overflowX = before;
+    return overflow;
+  });
 }
 
 // Each state: a name and the steps that bring a fresh page into it.
@@ -115,6 +135,11 @@ const STATES = [
   ],
   ["car results", (page) => calculate(page, "Amsterdam", "Rotterdam", "car")],
   ["flight results", (page) => calculate(page, "Amsterdam", "Bangkok", "flight")],
+  // The longest itinerary text: a family's round trip, in tonnes.
+  [
+    "round-trip flight results, 4 travelers",
+    (page) => calculate(page, "Amsterdam", "Bangkok", "flight", { travelers: 4 }),
+  ],
 ];
 
 // A keyboard-only trip through the page, checking what assistive
@@ -187,12 +212,14 @@ try {
       await mockServices(page);
       await enter(page);
       const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+      const overflow = await horizontalOverflow(page);
       const label = `${stateName} (${viewportName})`;
-      if (violations.length || pageErrors.length) {
-        failures += violations.length + pageErrors.length;
+      if (violations.length || pageErrors.length || overflow > 0) {
+        failures += violations.length + pageErrors.length + (overflow > 0 ? 1 : 0);
         console.log(`✖ ${label}`);
         for (const violation of violations) console.log(describe(violation));
         for (const error of pageErrors) console.log(`  ✖ page error: ${error}`);
+        if (overflow > 0) console.log(`  ✖ reflow: the page scrolls sideways by ${overflow}px`);
       } else {
         console.log(`✔ ${label}`);
       }

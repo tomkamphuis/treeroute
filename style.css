@@ -322,9 +322,10 @@ select#tripTypeSelect:focus {
   color: #e2e8f0;
   line-height: 1.4;
   text-align: left;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 0.12s ease;
+  /* display: none, not visibility: hidden — a hidden bubble still counts
+     toward the page's scrollable width, so one next to the right edge made
+     the whole page scroll sideways on phones. */
+  display: none;
   z-index: 30;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
   pointer-events: none;
@@ -333,14 +334,12 @@ select#tripTypeSelect:focus {
 .info-tip:hover .tooltip-bubble,
 .info-tip:focus .tooltip-bubble,
 .info-tip:focus-visible .tooltip-bubble {
-  opacity: 1;
-  visibility: visible;
+  display: block;
 }
 
 /* Escape dismisses an open tooltip (see setupTooltipDismissal in app.js). */
 .info-tip.tip-dismissed .tooltip-bubble {
-  opacity: 0;
-  visibility: hidden;
+  display: none;
 }
 
 /* Read by screen readers, invisible on screen. */
@@ -524,8 +523,14 @@ select#tripTypeSelect:focus {
   flex: 0 0 auto;
 }
 
+/* min-width: 0 lets the text column shrink below its longest word
+   ("CO2e/vehicle-km"), and overflow-wrap breaks that word if it must —
+   otherwise a narrow phone pushes .leg-value past the screen edge and the
+   page scrolls sideways. */
 .leg-info {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .leg-mode {
