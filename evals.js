@@ -125,9 +125,9 @@ const SCENARIOS = [
   {
     id: "no-fictitious-airport",
     description:
-      'Wierden → Marrakesh (auto flight) must resolve a real scheduled airport near Wierden, not a glider field like "Vliegveld Salland".',
+      'Wierden → Marrakech (auto flight) must resolve a real scheduled airport near Wierden, not a glider field like "Vliegveld Salland".',
     async run() {
-      const ctx = await runTrip("Wierden, Netherlands", "Marrakesh, Morocco", { mode: "auto" });
+      const ctx = await runTrip("Wierden, Netherlands", "Marrakech, Morocco", { mode: "auto" });
       if (ctx.primaryMode !== "flight") return fail(`expected mode "flight", got "${ctx.primaryMode}"`);
       if (ctx.airportLookupFailed) return fail("airport lookup failed entirely");
       const transferLeg = ctx.legs.find((l) => l.mode.startsWith("Car to"));
