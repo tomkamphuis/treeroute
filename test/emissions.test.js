@@ -3,6 +3,8 @@ import { describe, it } from "node:test";
 import {
   BUS_KG_PER_PAX_KM,
   CAR_FUEL_FACTORS,
+  COACH_KG_PER_PAX_KM,
+  COACH_MIN_KM,
   FERRY_CAR_KG_PER_PAX_KM,
   FERRY_FOOT_KG_PER_PAX_KM,
   FLIGHT_BANDS,
@@ -12,7 +14,9 @@ import {
   TRAIN_INTERNATIONAL_KG_PER_PAX_KM,
   applyTripMultiplier,
   busLeg,
+  busTripLeg,
   carLeg,
+  coachLeg,
   ferryLeg,
   flightBand,
   flightLeg,
@@ -120,6 +124,37 @@ describe("busLeg", () => {
   it("rejects bad input", () => {
     assert.throws(() => busLeg(-1, 1), RangeError);
     assert.throws(() => busLeg(1, 0), RangeError);
+  });
+});
+
+describe("coachLeg", () => {
+  it("costs per passenger-km at the coach factor", () => {
+    const leg = coachLeg(500, 3);
+    close(leg.totalKg, COACH_KG_PER_PAX_KM * 500 * 3);
+    assert.equal(leg.mode, "Coach");
+    assert.equal(leg.icon, "🚌");
+    assert.match(leg.detail, /\(coach\) × 500 km × 3 travelers$/);
+  });
+  it("is cleaner per passenger-km than a city bus", () => {
+    assert.ok(COACH_KG_PER_PAX_KM < BUS_KG_PER_PAX_KM);
+  });
+  it("rejects bad input", () => {
+    assert.throws(() => coachLeg(-1, 1), RangeError);
+    assert.throws(() => coachLeg(1, 1.5), RangeError);
+  });
+});
+
+describe("busTripLeg", () => {
+  it("takes a city/regional bus up to COACH_MIN_KM", () => {
+    assert.equal(busTripLeg(COACH_MIN_KM, 1).mode, "Bus");
+  });
+  it("takes a coach for longer trips", () => {
+    assert.equal(busTripLeg(COACH_MIN_KM + 1, 1).mode, "Coach");
+  });
+  it("decides by the whole trip, not the leg, when they differ", () => {
+    const leg = busTripLeg(40, 1, 400); // a 40 km land leg of a 400 km trip
+    assert.equal(leg.mode, "Coach");
+    assert.equal(leg.distanceKm, 40);
   });
 });
 
@@ -309,8 +344,54 @@ describe("groundModeLegs", () => {
     assert.equal(legs[0].distanceKm, 50);
   });
 
+  it("returns one coach leg for a long bus trip", () => {
+    const legs = groundModeLegs({ ...base, groundInfo: { km: 500, carKm: 500, ferryKm: 0 }, mode: "bus" });
+    assert.deepEqual(
+      legs.map((l) => [l.mode, l.distanceKm]),
+      [["Coach", 500]],
+    );
+  });
+
+  it("returns one city/regional bus leg for a short bus trip", () => {
+    const legs = groundModeLegs({ ...base, groundInfo: { km: 40, carKm: 40, ferryKm: 0 }, mode: "bus" });
+    assert.deepEqual(
+      legs.map((l) => l.mode),
+      ["Bus"],
+    );
+  });
+
+  it("folds a tunnel shuttle into the road distance for a coach", () => {
+    const groundInfo = { km: 540, carKm: 490, ferryKm: 50, shuttleKm: 50 };
+    assert.deepEqual(
+      groundModeLegs({ ...base, groundInfo, mode: "bus" }).map((l) => [l.mode, l.distanceKm]),
+      [["Coach", 540]],
+    );
+  });
+
+  it("splits a sea ferry out of a coach trip as a foot passenger, still costing the land part as coach", () => {
+    // 1200 km overall, but only 60 km by road: the whole trip decides coach vs bus
+    const groundInfo = { km: 1200, carKm: 60, ferryKm: 1140, shuttleKm: 0 };
+    const legs = groundModeLegs({ ...base, groundInfo, mode: "bus" });
+    assert.deepEqual(
+      legs.map((l) => [l.mode, l.distanceKm]),
+      [
+        ["Coach", 60],
+        ["Ferry", 1140],
+      ],
+    );
+    assert.match(legs[1].detail, /foot passenger/);
+  });
+
+  it("chooses coach vs bus on the straight-line distance when there's no road distance", () => {
+    const groundInfo = { km: null, carKm: null, ferryKm: null, shuttleKm: null };
+    assert.equal(groundModeLegs({ ...base, straightLineKm: 300, groundInfo, mode: "bus" })[0].mode, "Coach");
+  });
+
   it("rejects modes it can't build", () => {
-    assert.throws(() => groundModeLegs({ ...base, groundInfo: { km: 1 }, mode: "flight" }), RangeError);
+    assert.throws(() => groundModeLegs({ ...base, groundInfo: { km: 1 }, mode: "flight" }), {
+      name: "RangeError",
+      message: /car, train or bus, got flight/,
+    });
   });
 });
 
